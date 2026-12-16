@@ -1,6 +1,6 @@
-# Motor de Cotações — Pancore
+# Motor de Cotações — Virelo Seguros
 
-Sistema de cotação de proteção veicular. O núcleo calcula a cotação; a persistência grava um snapshot imutável e o histórico consulta esse retrato sem recalcular o motor.
+Sistema fictício de cotação de proteção veicular da Virelo Seguros. O núcleo calcula a cotação; a persistência grava um snapshot imutável e o histórico consulta esse retrato sem recalcular o motor.
 
 ## Como rodar
 

@@ -1,0 +1,45 @@
+import Image from "next/image";
+import { MARCA } from "@/config/brand";
+
+const MARCAS_DE_FUNDO = [
+  { id: "a", top: "-14%", left: "-18%", width: 300, rotate: -22, opacity: 0.22 },
+  { id: "b", top: "-6%", left: "62%", width: 230, rotate: 18, opacity: 0.2 },
+  { id: "c", top: "10%", left: "28%", width: 140, rotate: -32, opacity: 0.14 },
+  { id: "d", top: "18%", left: "-8%", width: 180, rotate: 12, opacity: 0.16 },
+  { id: "e", top: "22%", left: "48%", width: 160, rotate: 28, opacity: 0.15 },
+  { id: "f", top: "28%", left: "68%", width: 260, rotate: -16, opacity: 0.18 },
+  { id: "g", top: "36%", left: "18%", width: 120, rotate: -8, opacity: 0.13 },
+  { id: "h", top: "42%", left: "78%", width: 150, rotate: 20, opacity: 0.16 },
+  { id: "i", top: "50%", left: "36%", width: 190, rotate: -24, opacity: 0.12 },
+  { id: "j", top: "58%", left: "-22%", width: 340, rotate: 14, opacity: 0.2 },
+  { id: "k", top: "62%", left: "58%", width: 170, rotate: -12, opacity: 0.15 },
+  { id: "l", top: "70%", left: "64%", width: 210, rotate: 26, opacity: 0.2 },
+  { id: "m", top: "74%", left: "18%", width: 280, rotate: -8, opacity: 0.16 },
+  { id: "n", top: "82%", left: "-6%", width: 160, rotate: 18, opacity: 0.14 },
+  { id: "o", top: "86%", left: "42%", width: 130, rotate: -20, opacity: 0.13 },
+  { id: "p", top: "88%", left: "74%", width: 180, rotate: 10, opacity: 0.17 },
+] as const;
+
+export function FundoLogosVirelo() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {MARCAS_DE_FUNDO.map((marca) => (
+        <Image
+          key={marca.id}
+          src={MARCA.logoCinzaSrc}
+          alt=""
+          width={marca.width}
+          height={Math.round(marca.width * 0.54)}
+          className="absolute h-auto max-w-none"
+          style={{
+            top: marca.top,
+            left: marca.left,
+            width: marca.width,
+            opacity: marca.opacity,
+            transform: `rotate(${marca.rotate}deg)`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}

@@ -41,8 +41,8 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-1 flex-col bg-white md:flex-row">
-      <section className="relative flex min-h-[280px] flex-col overflow-hidden bg-[linear-gradient(160deg,#0847a8_0%,#0b6fd6_48%,#2eb4ea_100%)] px-8 py-8 text-white md:min-h-screen md:w-[52%] md:px-14 md:py-12">
+    <main className="relative flex min-h-screen flex-1 flex-col bg-white md:flex-row">
+      <section className="relative hidden min-h-screen flex-col overflow-hidden bg-[linear-gradient(160deg,#0847a8_0%,#0b6fd6_48%,#2eb4ea_100%)] px-14 py-12 text-white md:flex md:w-[52%]">
         <FundoLogosVirelo />
         <div className="relative z-10 flex flex-1 items-center">
           <div className="max-w-xl">
@@ -58,8 +58,11 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section className="flex flex-1 items-center justify-center px-6 py-12 md:px-12">
-        <div className="flex w-full max-w-sm flex-col items-center gap-8">
+      <section className="relative flex min-h-screen flex-1 items-center justify-center overflow-hidden px-6 py-12 md:min-h-0 md:px-12">
+        <div className="absolute inset-0 md:hidden">
+          <FundoLogosVirelo densidade="pouca" tom="azul" />
+        </div>
+        <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-8">
           <MarcaVirelo empilhada />
           <form className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
             <label className="group relative flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-[#0b6fd6] before:opacity-0 focus-within:border-[#0b6fd6] focus-within:before:opacity-100">

@@ -20,13 +20,31 @@ const MARCAS_DE_FUNDO = [
   { id: "p", top: "88%", left: "74%", width: 180, rotate: 10, opacity: 0.17 },
 ] as const;
 
-export function FundoLogosVirelo() {
+const MARCAS_DE_FUNDO_MOBILE = [
+  { id: "m1", top: "-8%", left: "-22%", width: 180, rotate: -24, opacity: 0.1 },
+  { id: "m2", top: "12%", left: "62%", width: 150, rotate: 18, opacity: 0.08 },
+  { id: "m3", top: "72%", left: "-18%", width: 170, rotate: 16, opacity: 0.09 },
+  { id: "m4", top: "78%", left: "58%", width: 160, rotate: -14, opacity: 0.1 },
+] as const;
+
+type FundoLogosVireloProps = {
+  densidade?: "cheia" | "pouca";
+  tom?: "cinza" | "azul";
+};
+
+export function FundoLogosVirelo({
+  densidade = "cheia",
+  tom = "cinza",
+}: FundoLogosVireloProps) {
+  const marcas = densidade === "pouca" ? MARCAS_DE_FUNDO_MOBILE : MARCAS_DE_FUNDO;
+  const src = tom === "azul" ? MARCA.logoSrc : MARCA.logoCinzaSrc;
+
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {MARCAS_DE_FUNDO.map((marca) => (
+      {marcas.map((marca) => (
         <Image
           key={marca.id}
-          src={MARCA.logoCinzaSrc}
+          src={src}
           alt=""
           width={marca.width}
           height={Math.round(marca.width * 0.54)}

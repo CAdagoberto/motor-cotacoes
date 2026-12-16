@@ -52,7 +52,7 @@ const TIPOS_VEICULO: OpcaoSelect<TipoVeiculo>[] = [
 ];
 
 const classeSelect =
-  "flex w-full items-center rounded-xl border border-zinc-200 bg-white px-3 py-2 pr-10 text-left text-zinc-900 outline-none transition focus:border-[#0b6fd6] focus:ring-2 focus:ring-[#0b6fd6]/20 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400";
+  "flex w-full items-center rounded-xl border border-zinc-200 bg-white px-3 py-2 pr-10 text-left text-base text-zinc-900 outline-none transition focus:border-[#0b6fd6] focus:ring-2 focus:ring-[#0b6fd6]/20 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400";
 
 function mesmaOpcao(nome: string, valor: string): boolean {
   return nome.trim().toLocaleLowerCase("pt-BR") === valor.trim().toLocaleLowerCase("pt-BR");
@@ -127,9 +127,7 @@ function CampoAutocomplete({
   const [indiceAtivo, setIndiceAtivo] = useState(0);
   const opcoesFiltradas = useMemo(() => {
     const busca = normalizarBusca(value);
-    return options
-      .filter((opcao) => normalizarBusca(opcao.name).includes(busca))
-      .slice(0, 8);
+    return options.filter((opcao) => normalizarBusca(opcao.name).includes(busca));
   }, [options, value]);
   const mostrarOpcoes = aberto && options.length > 0;
   const idLista = `${id}-opcoes`;
@@ -185,7 +183,7 @@ function CampoAutocomplete({
         onKeyDown={tratarTecla}
         autoComplete="off"
         inputMode={inputMode}
-        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 outline-none transition focus:border-[#0b6fd6] focus:ring-2 focus:ring-[#0b6fd6]/20"
+        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base outline-none transition focus:border-[#0b6fd6] focus:ring-2 focus:ring-[#0b6fd6]/20"
         required={required}
       />
       {mostrarOpcoes ? (
@@ -201,7 +199,7 @@ function CampoAutocomplete({
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setIndiceAtivo(indice)}
                   onClick={() => selecionar(opcao)}
-                  className={`cursor-pointer px-3 py-2 text-sm ${
+                  className={`cursor-pointer px-3 py-2 text-base ${
                     indice === indiceAtivo
                       ? "bg-blue-50 text-[#0b6fd6]"
                       : "text-zinc-700 hover:bg-zinc-50"
@@ -216,11 +214,6 @@ function CampoAutocomplete({
               Nenhuma opção encontrada. Você pode continuar digitando.
             </p>
           )}
-          {opcoesFiltradas.length === 8 && options.length > opcoesFiltradas.length ? (
-            <p className="border-t border-zinc-100 px-3 py-2 text-xs text-zinc-500">
-              Digite para filtrar mais opções.
-            </p>
-          ) : null}
         </div>
       ) : null}
     </div>
@@ -347,7 +340,7 @@ function CampoSelect<T extends string>({
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => setIndiceAtivo(indice)}
               onClick={() => selecionar(indice)}
-              className={`cursor-pointer px-3 py-2 text-sm ${
+              className={`cursor-pointer px-3 py-2 text-base ${
                 indice === indiceSeguro
                   ? "bg-blue-50 text-[#0b6fd6]"
                   : "text-zinc-700 hover:bg-zinc-50"
@@ -372,10 +365,12 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   const [ano, setAno] = useState("");
   const [valor, setValor] = useState("");
   const valorRef = useRef<HTMLInputElement>(null);
+  const modalRef = useRef<HTMLDialogElement>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<CotacaoResult | null>(null);
   const [registroId, setRegistroId] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [modalAberto, setModalAberto] = useState(false);
   const [marcasFipe, setMarcasFipe] = useState<OpcaoFipe[]>([]);
   const [modelosFipe, setModelosFipe] = useState<OpcaoFipe[]>([]);
   const [anosFipe, setAnosFipe] = useState<OpcaoFipe[]>([]);
@@ -414,6 +409,19 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     () => anosFipe.find((opcao) => mesmaOpcao(opcao.name, ano)),
     [ano, anosFipe],
   );
+
+  useEffect(() => {
+    const modal = modalRef.current;
+    if (!modal) {
+      return;
+    }
+
+    if (modalAberto && !modal.open) {
+      modal.showModal();
+    } else if (!modalAberto && modal.open) {
+      modal.close();
+    }
+  }, [modalAberto]);
 
   useEffect(() => {
     let ativo = true;
@@ -541,7 +549,14 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     };
   }, [anoSelecionado, marcaSelecionada, modeloSelecionado, tipo]);
 
+  function limparResultadoAnterior() {
+    setResultado(null);
+    setRegistroId(null);
+    setErro(null);
+  }
+
   function alterarMarca(valor: string) {
+    limparResultadoAnterior();
     const opcao = marcasFipe.find((item) => mesmaOpcao(item.name, valor));
     setMarca(opcao?.name ?? valor);
     setModelo("");
@@ -557,6 +572,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   }
 
   function alterarModelo(valor: string) {
+    limparResultadoAnterior();
     const opcao = modelosFipe.find((item) => mesmaOpcao(item.name, valor));
     setModelo(opcao?.name ?? valor);
     setAno("");
@@ -569,6 +585,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   }
 
   function alterarAno(valor: string) {
+    limparResultadoAnterior();
     const opcao = anosFipe.find((item) => mesmaOpcao(item.name, valor));
     setAno(opcao?.name ?? valor);
     setValor("");
@@ -578,6 +595,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   }
 
   function aoDigitarValor(event: ChangeEvent<HTMLInputElement>) {
+    limparResultadoAnterior();
     const bruto = event.target.value;
     const caret = event.target.selectionStart ?? bruto.length;
     const significativosAntes = bruto.slice(0, caret).replace(/[^\d,]/g, "").length;
@@ -598,7 +616,9 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   async function cotar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErro(null);
+    setResultado(null);
     setRegistroId(null);
+    setModalAberto(false);
 
     if (!base) {
       setErro("Selecione uma base.");
@@ -630,10 +650,14 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
       const corpo = (await resposta.json()) as CotacaoResult & { error?: { message?: string } };
       if (!resposta.ok && "error" in corpo && corpo.error?.message) {
         setErro(corpo.error.message);
-        setResultado(null);
+        return;
+      }
+      if (corpo.status === "erro") {
+        setErro(corpo.mensagem);
         return;
       }
       setResultado(corpo);
+      setModalAberto(true);
     } catch {
       setErro("Não foi possível cotar agora.");
     } finally {
@@ -675,182 +699,333 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <form onSubmit={cotar} className="space-y-4 rounded-3xl bg-white p-5 shadow-sm">
-        <label className="block text-sm">
-          Data
-          <input
-            type="date"
-            value={data}
-            onChange={(event) => setData(event.target.value)}
-            className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
-            required
-          />
-        </label>
-        <label className="block text-sm">
-          Base
-          <CampoSelect
-            id="base"
-            value={base}
-            options={bases.map((item) => ({ value: item.id, label: item.nome }))}
-            onChange={setBase}
-            required
-          />
-        </label>
-        <label className="block text-sm">
-          Estado de circulação
-          <CampoSelect
-            id="uf"
-            value={uf}
-            options={ufs.map((item) => ({ value: item, label: item }))}
-            onChange={setUf}
-            required
-          />
-        </label>
-        <label className="block text-sm">
-          Tipo
-          <CampoSelect
-            id="tipo"
-            value={tipo}
-            options={TIPOS_VEICULO}
-            onChange={(novoTipo) => {
-              setTipo(novoTipo);
-              setMarca("");
-              setModelo("");
-              setAno("");
-              setValor("");
-              setCarregandoMarcas(true);
-              setCarregandoModelos(false);
-              setCarregandoAnos(false);
-              setBuscandoValorFipe(false);
-              setMarcasFipe([]);
-              setModelosFipe([]);
-              setAnosFipe([]);
-              setErroFipe(null);
-              valorEditadoManualmente.current = false;
-            }}
-          />
-        </label>
-        <label className="block text-sm">
-          Marca
-          <CampoAutocomplete
-            id="fipe-marca"
-            value={marca}
-            options={marcasFipe}
-            onChange={alterarMarca}
-            required
-          />
-          {carregandoMarcas ? (
-            <span className="mt-1 block text-xs text-zinc-500">Carregando marcas FIPE...</span>
-          ) : null}
-        </label>
-        <label className="block text-sm">
-          Modelo
-          <CampoAutocomplete
-            id="fipe-modelo"
-            value={modelo}
-            options={modelosFipe}
-            onChange={alterarModelo}
-            required
-          />
-          {carregandoModelos ? (
-            <span className="mt-1 block text-xs text-zinc-500">Carregando modelos da marca...</span>
-          ) : null}
-        </label>
-        <label className="block text-sm">
-          Ano do modelo
-          <CampoAutocomplete
-            id="fipe-ano"
-            value={ano}
-            options={anosFipe}
-            onChange={alterarAno}
-            inputMode="numeric"
-          />
-          {carregandoAnos ? (
-            <span className="mt-1 block text-xs text-zinc-500">Carregando anos disponíveis...</span>
-          ) : null}
-        </label>
-        {erroFipe ? <p className="text-sm text-amber-700">{erroFipe}</p> : null}
-        <label className="block text-sm">
-          Valor FIPE (R$)
-          <input
-            ref={valorRef}
-            value={valor}
-            onChange={aoDigitarValor}
-            inputMode="decimal"
-            placeholder="45.000,00"
-            className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
-            required
-          />
-          {buscandoValorFipe ? (
-            <span className="mt-1 block text-xs text-zinc-500">Buscando valor FIPE...</span>
-          ) : null}
-        </label>
+    <div className="mx-auto w-full max-w-5xl">
+      <form onSubmit={cotar} className="space-y-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+        <fieldset className="min-w-0 space-y-4">
+          <legend className="text-lg font-semibold text-zinc-950">Dados da cotação</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-base font-medium text-zinc-700">
+              Data
+              <input
+                type="date"
+                value={data}
+                onChange={(event) => {
+                  limparResultadoAnterior();
+                  setData(event.target.value);
+                }}
+                className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-base font-normal text-zinc-950"
+                required
+              />
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
+              Base
+              <CampoSelect
+                id="base"
+                value={base}
+                options={bases.map((item) => ({ value: item.id, label: item.nome }))}
+                onChange={(valorBase) => {
+                  limparResultadoAnterior();
+                  setBase(valorBase);
+                }}
+                required
+              />
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
+              Estado de circulação
+              <CampoSelect
+                id="uf"
+                value={uf}
+                options={ufs.map((item) => ({ value: item, label: item }))}
+                onChange={(valorUf) => {
+                  limparResultadoAnterior();
+                  setUf(valorUf);
+                }}
+                required
+              />
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
+              Tipo
+              <CampoSelect
+                id="tipo"
+                value={tipo}
+                options={TIPOS_VEICULO}
+                onChange={(novoTipo) => {
+                  limparResultadoAnterior();
+                  setTipo(novoTipo);
+                  setMarca("");
+                  setModelo("");
+                  setAno("");
+                  setValor("");
+                  setCarregandoMarcas(true);
+                  setCarregandoModelos(false);
+                  setCarregandoAnos(false);
+                  setBuscandoValorFipe(false);
+                  setMarcasFipe([]);
+                  setModelosFipe([]);
+                  setAnosFipe([]);
+                  setErroFipe(null);
+                  valorEditadoManualmente.current = false;
+                }}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="min-w-0 space-y-4 border-t border-zinc-100 pt-5">
+          <legend className="text-lg font-semibold text-zinc-950">Dados do veículo</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-base font-medium text-zinc-700">
+              Marca
+              <CampoAutocomplete
+                id="fipe-marca"
+                value={marca}
+                options={marcasFipe}
+                onChange={alterarMarca}
+                required
+              />
+              {carregandoMarcas ? (
+                <span className="mt-1 block text-sm font-normal text-zinc-500">
+                  Carregando marcas FIPE...
+                </span>
+              ) : null}
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
+              Modelo
+              <CampoAutocomplete
+                id="fipe-modelo"
+                value={modelo}
+                options={modelosFipe}
+                onChange={alterarModelo}
+                required
+              />
+              {carregandoModelos ? (
+                <span className="mt-1 block text-sm font-normal text-zinc-500">
+                  Carregando modelos da marca...
+                </span>
+              ) : null}
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
+              Ano do modelo
+              <CampoAutocomplete
+                id="fipe-ano"
+                value={ano}
+                options={anosFipe}
+                onChange={alterarAno}
+                inputMode="numeric"
+              />
+              {carregandoAnos ? (
+                <span className="mt-1 block text-sm font-normal text-zinc-500">
+                  Carregando anos disponíveis...
+                </span>
+              ) : null}
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
+              Valor FIPE (R$)
+              <input
+                ref={valorRef}
+                value={valor}
+                onChange={aoDigitarValor}
+                inputMode="decimal"
+                placeholder="45.000,00"
+                className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-base font-normal text-zinc-950"
+                required
+              />
+              {buscandoValorFipe ? (
+                <span className="mt-1 block text-sm font-normal text-zinc-500">
+                  Buscando valor FIPE...
+                </span>
+              ) : null}
+            </label>
+            {erroFipe ? (
+              <p className="text-sm font-normal text-amber-700 sm:col-span-2">{erroFipe}</p>
+            ) : null}
+          </div>
+        </fieldset>
         {erro ? <p className="text-sm text-red-700">{erro}</p> : null}
         <button
           type="submit"
           disabled={enviando}
-          className="w-full rounded-xl bg-[#0b6fd6] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+          className="w-full rounded-xl bg-[#0b6fd6] px-4 py-3 text-base font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
         >
           {enviando ? "Cotando..." : "Cotar planos"}
         </button>
       </form>
+      {resultado && !modalAberto ? (
+        <button
+          type="button"
+          onClick={() => setModalAberto(true)}
+          className="mt-3 w-full rounded-xl border border-[#0b6fd6] px-4 py-3 text-sm font-semibold text-[#0b6fd6] transition hover:bg-blue-50"
+        >
+          {resultado.status === "ok" ? "Ver planos" : "Ver resultado"}
+        </button>
+      ) : null}
+      <dialog
+        ref={modalRef}
+        aria-labelledby="resultado-cotacao-titulo"
+        onClose={() => setModalAberto(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            setModalAberto(false);
+          }
+        }}
+        className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-zinc-950/60"
+      >
+        {resultado ? (
+          <div className="p-5 sm:p-7">
+            <header className="flex items-start justify-between gap-4 border-b border-zinc-100 pb-5">
+              <div>
+                <p className="text-sm font-medium text-[#0b6fd6]">Resultado da cotação</p>
+                <h2
+                  id="resultado-cotacao-titulo"
+                  className="mt-1 text-2xl font-semibold text-zinc-950"
+                >
+                  {resultado.status === "ok"
+                    ? "Planos disponíveis"
+                    : resultado.status === "fora_da_tabela"
+                      ? "Veículo fora da tabela"
+                      : "Não foi possível cotar"}
+                </h2>
+                {resultado.status === "ok" ? (
+                  <p className="mt-1 text-sm text-zinc-600">
+                    {resultado.dados.categoria.nome} · {resultado.dados.regional.nome}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar resultado da cotação"
+                onClick={() => setModalAberto(false)}
+                className="rounded-full border border-zinc-200 p-2 text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-900"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  className="h-5 w-5"
+                >
+                  <path d="m5 5 10 10M15 5 5 15" />
+                </svg>
+              </button>
+            </header>
 
-      <section className="rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-zinc-950">Planos</h2>
-        {!resultado ? (
-          <p className="mt-3 text-sm text-zinc-600">
-            Preencha o veículo para ver mensalidade, adesão e participação.
-          </p>
-        ) : null}
-        {resultado?.status === "erro" ? (
-          <p className="mt-3 text-sm text-red-700">{resultado.mensagem}</p>
-        ) : null}
-        {resultado?.status === "fora_da_tabela" ? (
-          <p className="mt-3 text-sm text-zinc-700">{resultado.mensagem}</p>
-        ) : null}
-        {resultado?.status === "ok" ? (
-          <div className="mt-4 grid gap-3">
-            {resultado.dados.planos.map((plano) => (
-              <article key={plano.plano} className="rounded-2xl border border-zinc-200 p-4">
-                <h3 className="font-semibold text-zinc-950">{plano.nome}</h3>
-                <p className="mt-2 text-sm text-zinc-600">
-                  Mensalidade {formatarReais(plano.mensalidade_final_centavos)}
-                </p>
-                <p className="text-sm text-zinc-600">
-                  Adesão {formatarReais(plano.adesao_final_centavos)}
-                </p>
-                <ul className="mt-2 list-disc pl-5 text-xs text-zinc-500">
-                  {plano.servicos.map((servico) => (
-                    <li key={servico.id}>{servico.texto}</li>
+            {resultado.status === "ok" ? (
+              <>
+                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  {resultado.dados.planos.map((plano) => (
+                    <article
+                      key={plano.plano}
+                      className={`rounded-2xl border p-5 ${
+                        plano.selecionado
+                          ? "border-[#0b6fd6] ring-2 ring-blue-100"
+                          : "border-zinc-200"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="text-lg font-semibold text-zinc-950">{plano.nome}</h3>
+                          <p className="mt-1 text-xs text-zinc-500">Proteção veicular</p>
+                        </div>
+                        {plano.selecionado ? (
+                          <span className="rounded-full bg-[#0b6fd6] px-3 py-1 text-xs font-semibold text-white">
+                            Escolhido
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-5">
+                        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                          Mensalidade
+                        </p>
+                        <p className="mt-1 text-3xl font-bold text-zinc-950">
+                          {formatarReais(plano.mensalidade_final_centavos)}
+                          <span className="ml-1 text-sm font-normal text-zinc-500">/mês</span>
+                        </p>
+                      </div>
+                      <p className="mt-3 text-sm text-zinc-700">
+                        Adesão{" "}
+                        <span className="font-semibold">
+                          {formatarReais(plano.adesao_final_centavos)}
+                        </span>
+                      </p>
+                      <div className="mt-5 border-t border-zinc-100 pt-4">
+                        <h4 className="text-sm font-semibold text-zinc-900">Serviços inclusos</h4>
+                        <ul className="mt-2 max-h-56 space-y-2 overflow-y-auto text-sm text-zinc-600">
+                          {plano.servicos.map((servico) => (
+                            <li key={servico.id} className="flex gap-2">
+                              <span aria-hidden="true" className="text-[#0b6fd6]">
+                                ✓
+                              </span>
+                              <span>{servico.texto}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </article>
                   ))}
-                </ul>
-              </article>
-            ))}
-            <p className="text-sm text-zinc-600">
-              Participação {formatarReais(resultado.dados.participacao.valor_centavos)}
-            </p>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-zinc-50 p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900">Participação por evento</p>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      Valor aplicado em caso de evento coberto.
+                    </p>
+                  </div>
+                  <p className="text-lg font-bold text-zinc-950">
+                    {formatarReais(resultado.dados.participacao.valor_centavos)}
+                  </p>
+                </div>
+              </>
+            ) : resultado.status === "fora_da_tabela" ? (
+              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                <h3 className="font-semibold text-amber-950">Sem planos disponíveis</h3>
+                <p className="mt-2 text-sm text-amber-900">{resultado.mensagem}</p>
+              </div>
+            ) : (
+              <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5">
+                <p className="text-sm text-red-800">{resultado.mensagem}</p>
+              </div>
+            )}
+
+            {erro ? (
+              <p role="alert" className="mt-4 text-sm text-red-700">
+                {erro}
+              </p>
+            ) : null}
+            {registroId ? (
+              <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">
+                Cotação gravada com sucesso.
+              </p>
+            ) : null}
+
+            <footer className="mt-6 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setModalAberto(false)}
+                className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
+              >
+                Fechar
+              </button>
+              {registroId ? (
+                <Link
+                  href={`/cotacoes/${registroId}`}
+                  className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
+                >
+                  Abrir cotação
+                </Link>
+              ) : resultado.status !== "erro" ? (
+                <button
+                  type="button"
+                  onClick={confirmar}
+                  disabled={enviando}
+                  className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {enviando ? "Gravando..." : "Gerar cotação"}
+                </button>
+              ) : null}
+            </footer>
           </div>
         ) : null}
-        {resultado && resultado.status !== "erro" ? (
-          <button
-            type="button"
-            onClick={confirmar}
-            disabled={enviando}
-            className="mt-4 w-full rounded-xl border border-[#0b6fd6] px-4 py-3 text-sm font-semibold text-[#0b6fd6] disabled:opacity-60"
-          >
-            Gerar cotação
-          </button>
-        ) : null}
-        {registroId ? (
-          <p className="mt-3 text-sm text-zinc-700">
-            Cotação gravada.{" "}
-            <Link href={`/cotacoes/${registroId}`} className="font-medium text-[#0b6fd6]">
-              Abrir no histórico
-            </Link>
-          </p>
-        ) : null}
-      </section>
+      </dialog>
     </div>
   );
 }

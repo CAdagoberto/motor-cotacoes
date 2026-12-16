@@ -1,14 +1,14 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { loadEnvLocal, requireEnv } from "./load-env.mjs";
 
 loadEnvLocal();
 
-const sql = readFileSync(
-  resolve(process.cwd(), "supabase/migrations/202612160001_catalogo.sql"),
-  "utf8",
-);
+const migrationsDir = resolve(process.cwd(), "supabase/migrations");
+const arquivos = readdirSync(migrationsDir)
+  .filter((nome) => nome.endsWith(".sql"))
+  .sort();
 
 function buildDirectHostUrl() {
   const apiUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -37,7 +37,11 @@ async function apply(connectionString) {
 
   await client.connect();
   try {
-    await client.query(sql);
+    for (const arquivo of arquivos) {
+      const sql = readFileSync(resolve(migrationsDir, arquivo), "utf8");
+      await client.query(sql);
+      console.log(`Migration aplicada: ${arquivo}`);
+    }
   } finally {
     await client.end();
   }

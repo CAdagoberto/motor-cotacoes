@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "db:validate-dados": "node scripts/validate-dados.mjs",
     "db:apply-schema": "node scripts/apply-schema.mjs",
     "db:seed": "node scripts/seed-dados.mjs",
@@ -28,6 +30,7 @@
     "eslint-config-next": "16.5.2",
     "pg": "^8.23.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

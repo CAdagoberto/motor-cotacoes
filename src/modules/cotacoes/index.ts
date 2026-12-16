@@ -1,5 +1,5 @@
-/**
- * Módulo de cotações.
- * Controllers, services, repositories e domínio serão preenchidos nas próximas tarefas.
- */
-export {};
+export { cotar } from "./domain/cotar";
+export { CotacaoController } from "./controllers/cotacao.controller";
+export { CotacaoService } from "./services/cotacao.service";
+export type { Catalogo } from "./models/types/catalogo";
+export type { CotacaoInput, CotacaoResult } from "./models/types/cotacao";

@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:validate-dados": "node scripts/validate-dados.mjs",
+    "db:apply-schema": "node scripts/apply-schema.mjs",
+    "db:seed": "node scripts/seed-dados.mjs",
+    "db:validate": "node scripts/validate-banco.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -22,6 +26,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
+    "pg": "^8.23.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

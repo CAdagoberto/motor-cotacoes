@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import "@/lib/fontawesome";
 import "./globals.css";
 
 const satoshi = localFont({

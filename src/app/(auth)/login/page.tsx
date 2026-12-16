@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faRightToBracket, faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { FundoLogosVirelo } from "@/components/brand/fundo-logos-virelo";
 import { MarcaVirelo } from "@/components/brand/marca-virelo";
 import { MARCA } from "@/config/brand";
@@ -95,10 +97,15 @@ export default function LoginPage() {
             </label>
             {erro ? <p className="text-sm text-red-700">{erro}</p> : null}
             <button
-              className="mt-2 rounded-md bg-[#0b6fd6] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="mt-2 inline-flex items-center justify-center gap-2 rounded-md bg-[#0b6fd6] px-4 py-3 text-lg font-semibold text-white disabled:opacity-60"
               type="submit"
               disabled={enviando}
             >
+              <FontAwesomeIcon
+                icon={enviando ? faSpinner : faRightToBracket}
+                spin={enviando}
+                className="h-4 w-4"
+              />
               {enviando ? "Entrando..." : "Entrar"}
             </button>
           </form>

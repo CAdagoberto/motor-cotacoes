@@ -4,9 +4,14 @@ import { MARCA } from "@/config/brand";
 type MarcaVireloProps = {
   tamanho?: "sm" | "md";
   empilhada?: boolean;
+  tom?: "claro" | "escuro";
 };
 
-export function MarcaVirelo({ tamanho = "md", empilhada = false }: MarcaVireloProps) {
+export function MarcaVirelo({
+  tamanho = "md",
+  empilhada = false,
+  tom = "claro",
+}: MarcaVireloProps) {
   const logo = tamanho === "sm" ? 36 : empilhada ? 72 : 52;
 
   if (empilhada) {
@@ -38,9 +43,17 @@ export function MarcaVirelo({ tamanho = "md", empilhada = false }: MarcaVireloPr
         priority
       />
       <div>
-        <p className="text-sm font-semibold tracking-wide text-[#0b5cad]">{MARCA.nome}</p>
+        <p
+          className={`text-sm font-semibold tracking-wide ${
+            tom === "escuro" ? "text-white" : "text-[#0b5cad]"
+          }`}
+        >
+          {MARCA.nome}
+        </p>
         {tamanho === "md" ? (
-          <p className="text-xs text-zinc-500">{MARCA.slogan}</p>
+          <p className={`text-xs ${tom === "escuro" ? "text-white/70" : "text-zinc-500"}`}>
+            {MARCA.slogan}
+          </p>
         ) : null}
       </div>
     </div>

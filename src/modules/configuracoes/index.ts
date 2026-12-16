@@ -1,5 +1,10 @@
-/**
- * Módulo de configurações.
- * Controllers, services, repositories e domínio serão preenchidos nas próximas tarefas.
- */
-export {};
+export {
+  listarAdicionais,
+  listarBases,
+  listarPlanos,
+  listarRegionais,
+  listarServicos,
+  listarTabelas,
+  listarUfs,
+  listarUsuarios,
+} from "./services/leitura-catalogo.service";

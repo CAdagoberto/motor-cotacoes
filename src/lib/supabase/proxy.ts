@@ -4,10 +4,21 @@ import {
   getSupabasePublicEnv,
   hasSupabasePublicConfig,
 } from "@/config/env";
+import { resolverPerfil, type PerfilUsuario } from "@/modules/auth/domain/perfil";
 
-export async function updateSession(request: NextRequest) {
+export type SessaoProxy = {
+  response: NextResponse;
+  autenticado: boolean;
+  perfil: PerfilUsuario;
+};
+
+export async function updateSession(request: NextRequest): Promise<SessaoProxy> {
   if (!hasSupabasePublicConfig()) {
-    return NextResponse.next({ request });
+    return {
+      response: NextResponse.next({ request }),
+      autenticado: false,
+      perfil: "vendedor",
+    };
   }
 
   let supabaseResponse = NextResponse.next({ request });
@@ -34,7 +45,17 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Do not run code between createServerClient and getClaims().
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const autenticado = Boolean(data?.claims?.sub);
 
-  return supabaseResponse;
+  if (!autenticado) {
+    return { response: supabaseResponse, autenticado: false, perfil: "vendedor" };
+  }
+
+  const { data: usuario } = await supabase.auth.getUser();
+  return {
+    response: supabaseResponse,
+    autenticado: true,
+    perfil: resolverPerfil(usuario.user?.app_metadata?.perfil ?? usuario.user?.app_metadata?.role),
+  };
 }

@@ -11,6 +11,7 @@ export async function POST(request: Request) {
   await connection();
 
   try {
+    await obterUsuarioAutenticado();
     const payload: unknown = await request.json();
     const controller = criarCotacaoController();
     const resposta = await controller.calcular(payload);

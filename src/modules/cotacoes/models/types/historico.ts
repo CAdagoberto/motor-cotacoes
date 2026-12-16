@@ -31,8 +31,11 @@ export type FiltroHistorico = {
   motivo?: MotivoForaDaTabela;
   de?: string;
   ate?: string;
+  dataInicial?: string;
+  dataFinal?: string;
   limite?: number;
   offset?: number;
+  pagina?: number;
 };
 
 export type NovaCotacaoPersistida = {
@@ -40,4 +43,5 @@ export type NovaCotacaoPersistida = {
   clienteId?: string | null;
   dataComercial: string;
   snapshot: SnapshotCotacaoPersistido;
+  chaveIdempotencia?: string;
 };

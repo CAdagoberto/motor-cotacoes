@@ -58,6 +58,7 @@ export class SupabaseCotacaoRepository implements CotacaoRepository {
       p_data_comercial: entrada.dataComercial,
       p_cliente_id: entrada.clienteId ?? null,
       p_snapshot: entrada.snapshot,
+      p_chave_idempotencia: entrada.chaveIdempotencia ?? null,
     });
 
     if (error || !data) {
@@ -126,6 +127,12 @@ export class SupabaseCotacaoRepository implements CotacaoRepository {
     }
     if (filtro.ate) {
       consulta = consulta.lte("criado_em", filtro.ate);
+    }
+    if (filtro.dataInicial) {
+      consulta = consulta.gte("data_comercial", filtro.dataInicial);
+    }
+    if (filtro.dataFinal) {
+      consulta = consulta.lte("data_comercial", filtro.dataFinal);
     }
 
     const { data, error } = await consulta;

@@ -10,6 +10,7 @@ import type { CotacaoRepository } from "./cotacao.repository";
 export class MemoriaCotacaoRepository implements CotacaoRepository {
   private sequencia = 0;
   private readonly registros = new Map<string, CotacaoPersistida>();
+  private readonly porChave = new Map<string, string>();
   private relogio: () => string;
 
   constructor(relogio: () => string = () => new Date().toISOString()) {
@@ -21,6 +22,17 @@ export class MemoriaCotacaoRepository implements CotacaoRepository {
   }
 
   async confirmar(entrada: NovaCotacaoPersistida): Promise<CotacaoPersistida> {
+    const chave = entrada.chaveIdempotencia?.trim();
+    if (chave) {
+      const existenteId = this.porChave.get(chave);
+      if (existenteId) {
+        const existente = this.registros.get(existenteId);
+        if (existente) {
+          return structuredClone(existente);
+        }
+      }
+    }
+
     this.sequencia += 1;
     const registro: CotacaoPersistida = {
       id: crypto.randomUUID(),
@@ -34,6 +46,9 @@ export class MemoriaCotacaoRepository implements CotacaoRepository {
       snapshot: structuredClone(entrada.snapshot),
     };
     this.registros.set(registro.id, registro);
+    if (chave) {
+      this.porChave.set(chave, registro.id);
+    }
     return structuredClone(registro);
   }
 
@@ -66,6 +81,12 @@ export class MemoriaCotacaoRepository implements CotacaoRepository {
           return false;
         }
         if (filtro.ate && item.criado_em > filtro.ate) {
+          return false;
+        }
+        if (filtro.dataInicial && item.data_comercial < filtro.dataInicial) {
+          return false;
+        }
+        if (filtro.dataFinal && item.data_comercial > filtro.dataFinal) {
           return false;
         }
         return true;

@@ -1,3 +1,4 @@
+import { AppError } from "@/lib/errors/app-error";
 import { cotar } from "../domain/cotar";
 import { montarSnapshotPersistido } from "../domain/persistencia";
 import { parseCotacaoInput } from "../models/schemas/cotacao-input";
@@ -26,6 +27,7 @@ export class CotacaoService {
     input: unknown,
     autor: ResponsavelCotacao,
     clienteId?: string | null,
+    chaveIdempotencia?: string,
   ): Promise<{
     resultado: CotacaoResult;
     registro: CotacaoPersistida | null;
@@ -47,14 +49,22 @@ export class CotacaoService {
       return { resultado, registro: null };
     }
 
-    const registro = await this.cotacaoRepository.confirmar({
-      autor,
-      clienteId,
-      dataComercial: parsed.value.data,
-      snapshot: montarSnapshotPersistido(parsed.value, resultado),
-    });
+    try {
+      const registro = await this.cotacaoRepository.confirmar({
+        autor,
+        clienteId,
+        dataComercial: parsed.value.data,
+        snapshot: montarSnapshotPersistido(parsed.value, resultado),
+        chaveIdempotencia,
+      });
 
-    return { resultado, registro };
+      return { resultado, registro };
+    } catch (error) {
+      throw new AppError("UPSTREAM_UNAVAILABLE", "A cotação não foi persistida.", 503, {
+        expose: true,
+        cause: error,
+      });
+    }
   }
 
   async listar(filtro?: FiltroHistorico): Promise<CotacaoResumo[]> {

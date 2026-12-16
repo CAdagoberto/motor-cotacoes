@@ -117,4 +117,161 @@ describe.skipIf(!podeIntegrar)("integração com o Supabase", () => {
     expect(primeira.criado_em).toBeTruthy();
     expect(primeira.data_comercial).toBe("2026-12-14");
   });
+
+  it("grava cotação válida oficial e preserva o snapshot", async () => {
+    const client = createClient(url!, secret!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const catalogo = await new SupabaseCatalogoRepository(client).carregar();
+    const entrada = {
+      data: "2026-12-14",
+      base: "ligados-internos",
+      uf: "SP",
+      tipo: "carro" as const,
+      marca: "Hyundai",
+      modelo: "Creta Attitude 1.6 16V Flex Aut.",
+      ano_modelo: 2018,
+      valor_fipe_centavos: 7_782_900,
+      plano: "principal",
+    };
+    const parsed = parseCotacaoInput(entrada);
+    if (!parsed.ok) {
+      throw new Error(parsed.mensagem);
+    }
+
+    const resultado = cotar(parsed.value, catalogo);
+    const repositorio = new SupabaseCotacaoRepository(client);
+    const gravada = await repositorio.confirmar({
+      autor: { id: "11111111-1111-4111-8111-111111111111", nome: "teste.integracao" },
+      dataComercial: parsed.value.data,
+      snapshot: montarSnapshotPersistido(parsed.value, resultado),
+    });
+    const lida = await repositorio.buscarPorId(gravada.id);
+
+    expect(gravada.status).toBe("ok");
+    expect(lida?.snapshot.resultado.status).toBe("ok");
+    if (lida?.snapshot.resultado.status === "ok") {
+      expect(lida.snapshot.resultado.dados.participacao.valor_centavos).toBe(544_803);
+    }
+  });
+
+  it("não duplica cotação quando a mesma chave de idempotência é reenviada", async () => {
+    const client = createClient(url!, secret!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const catalogo = await new SupabaseCatalogoRepository(client).carregar();
+    const entrada = {
+      data: "2026-12-14",
+      base: "ligados-007",
+      uf: "SC",
+      tipo: "carro" as const,
+      marca: "BYD",
+      modelo: "Dolphin Mini GS (Elétrico)",
+      ano_modelo: 2027,
+      valor_fipe_centavos: 11_597_500,
+    };
+    const parsed = parseCotacaoInput(entrada);
+    if (!parsed.ok) {
+      throw new Error(parsed.mensagem);
+    }
+
+    const snapshot = montarSnapshotPersistido(parsed.value, cotar(parsed.value, catalogo));
+    const repositorio = new SupabaseCotacaoRepository(client);
+    const chave = `idem-${Date.now()}`;
+    const autor = { id: "11111111-1111-4111-8111-111111111111", nome: "teste.integracao" };
+
+    const primeira = await repositorio.confirmar({
+      autor,
+      dataComercial: parsed.value.data,
+      snapshot,
+      chaveIdempotencia: chave,
+    });
+    const segunda = await repositorio.confirmar({
+      autor,
+      dataComercial: parsed.value.data,
+      snapshot,
+      chaveIdempotencia: chave,
+    });
+
+    expect(segunda.id).toBe(primeira.id);
+    expect(segunda.numero).toBe(primeira.numero);
+  });
+
+  it("gera números distintos em confirmações simultâneas", async () => {
+    const client = createClient(url!, secret!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const catalogo = await new SupabaseCatalogoRepository(client).carregar();
+    const entrada = {
+      data: "2026-12-14",
+      base: "ligados-007",
+      uf: "SC",
+      tipo: "carro" as const,
+      marca: "BYD",
+      modelo: "Dolphin Mini GS (Elétrico)",
+      ano_modelo: 2027,
+      valor_fipe_centavos: 11_597_500,
+    };
+    const parsed = parseCotacaoInput(entrada);
+    if (!parsed.ok) {
+      throw new Error(parsed.mensagem);
+    }
+
+    const snapshot = montarSnapshotPersistido(parsed.value, cotar(parsed.value, catalogo));
+    const repositorio = new SupabaseCotacaoRepository(client);
+    const autor = { id: "11111111-1111-4111-8111-111111111111", nome: "teste.integracao" };
+
+    const [primeira, segunda] = await Promise.all([
+      repositorio.confirmar({
+        autor,
+        dataComercial: parsed.value.data,
+        snapshot,
+      }),
+      repositorio.confirmar({
+        autor,
+        dataComercial: parsed.value.data,
+        snapshot,
+      }),
+    ]);
+
+    expect(primeira.numero).not.toBe(segunda.numero);
+    expect(primeira.id).not.toBe(segunda.id);
+  });
+
+  it("impede alteração de snapshot já confirmado", async () => {
+    const client = createClient(url!, secret!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const catalogo = await new SupabaseCatalogoRepository(client).carregar();
+    const entrada = {
+      data: "2026-12-14",
+      base: "ligados-007",
+      uf: "SC",
+      tipo: "carro" as const,
+      marca: "BYD",
+      modelo: "Dolphin Mini GS (Elétrico)",
+      ano_modelo: 2027,
+      valor_fipe_centavos: 11_597_500,
+    };
+    const parsed = parseCotacaoInput(entrada);
+    if (!parsed.ok) {
+      throw new Error(parsed.mensagem);
+    }
+
+    const repositorio = new SupabaseCotacaoRepository(client);
+    const gravada = await repositorio.confirmar({
+      autor: { id: "11111111-1111-4111-8111-111111111111", nome: "teste.integracao" },
+      dataComercial: parsed.value.data,
+      snapshot: montarSnapshotPersistido(parsed.value, cotar(parsed.value, catalogo)),
+    });
+
+    const { error } = await client
+      .from("cotacoes")
+      .update({ status: "ok" })
+      .eq("id", gravada.id);
+
+    expect(error).toBeTruthy();
+    const lida = await repositorio.buscarPorId(gravada.id);
+    expect(lida?.status).toBe("fora_da_tabela");
+  });
 });

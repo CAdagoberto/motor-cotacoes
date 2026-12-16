@@ -41,10 +41,12 @@ A tela `/login` autentica o vendedor. Sem sessão, gravar cotação e consultar 
 - `POST /api/auth/logout` encerra a sessão.
 - `GET /api/auth/session` devolve o usuário autenticado.
 - `POST /api/cotacoes` calcula a cotação em memória.
-- `POST /api/cotacoes/confirmar` calcula e grava o snapshot. Exige usuário autenticado.
-- `GET /api/cotacoes` lista o histórico. Filtros: `responsavel`, `cliente`, `status`, `motivo`, `de`, `ate`.
-- `GET /api/cotacoes/[id]` consulta pelo identificador.
-- `GET /api/cotacoes/numero/[numero]` consulta pelo número sequencial.
+- `POST /api/cotacoes/confirmar` calcula e grava o snapshot. Exige usuário autenticado. Aceita `Idempotency-Key` ou `chave_idempotencia`.
+- `GET /api/cotacoes` lista o histórico do usuário autenticado. Filtros: `status`, `motivo`, `de`, `ate`, `data_inicial`, `data_final`, `pagina`, `limite`.
+- `GET /api/cotacoes/[id]` consulta pelo identificador, somente se a cotação pertencer ao usuário.
+- `GET /api/cotacoes/numero/[numero]` consulta pelo número sequencial, com a mesma restrição.
+
+Se a gravação falhar, a API informa que a cotação não foi persistida.
 
 O contrato de cálculo segue o playbook: `data`, `base`, `uf`, `tipo`, `marca`, `modelo`, `ano_modelo`, `valor_fipe_centavos`, `plano`, `adicionais`, `adesoes` e `cupom_pct`.
 

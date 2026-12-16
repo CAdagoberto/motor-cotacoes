@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { toErrorResponse } from "@/lib/errors";
 import { obterUsuarioAutenticado } from "@/modules/auth";
-import { criarCotacaoController } from "@/modules/cotacoes/services/cotacao.factory";
+import { criarCotacaoHistoryController } from "@/modules/cotacoes/services/cotacao.factory";
 
 export async function GET(
   _request: Request,
@@ -10,10 +10,10 @@ export async function GET(
   await connection();
 
   try {
-    await obterUsuarioAutenticado();
+    const usuario = await obterUsuarioAutenticado();
     const { id } = await context.params;
-    const controller = criarCotacaoController();
-    const resposta = await controller.buscarPorId(id);
+    const controller = criarCotacaoHistoryController();
+    const resposta = await controller.buscarPorId(usuario.id, id);
     return Response.json(resposta.body, { status: resposta.status });
   } catch (error) {
     return toErrorResponse(error);

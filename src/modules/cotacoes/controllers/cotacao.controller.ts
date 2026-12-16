@@ -35,12 +35,18 @@ export class CotacaoController {
     payload: unknown,
     autor: ResponsavelCotacao,
     clienteId?: string | null,
+    chaveIdempotencia?: string,
   ): Promise<CotacaoHttpResponse> {
     if (!autor.id.trim()) {
       throw new AppError("UNAUTHORIZED", "É necessário estar autenticado.", 401);
     }
 
-    const confirmacao = await this.service.confirmar(payload, autor, clienteId);
+    const confirmacao = await this.service.confirmar(
+      payload,
+      autor,
+      clienteId,
+      chaveIdempotencia,
+    );
     return {
       status: confirmacao.resultado.status === "erro" ? 400 : 201,
       body: confirmacao,

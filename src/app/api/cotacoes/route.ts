@@ -2,7 +2,10 @@ import { connection } from "next/server";
 import { toErrorResponse } from "@/lib/errors";
 import { obterUsuarioAutenticado } from "@/modules/auth";
 import { parseFiltroHistorico } from "@/modules/cotacoes/models/schemas/historico-filtro";
-import { criarCotacaoController } from "@/modules/cotacoes/services/cotacao.factory";
+import {
+  criarCotacaoController,
+  criarCotacaoHistoryController,
+} from "@/modules/cotacoes/services/cotacao.factory";
 
 export async function POST(request: Request) {
   await connection();
@@ -21,10 +24,10 @@ export async function GET(request: Request) {
   await connection();
 
   try {
-    await obterUsuarioAutenticado();
+    const usuario = await obterUsuarioAutenticado();
     const filtro = parseFiltroHistorico(new URL(request.url).searchParams);
-    const controller = criarCotacaoController();
-    const resposta = await controller.listar(filtro);
+    const controller = criarCotacaoHistoryController();
+    const resposta = await controller.listar(usuario.id, filtro);
     return Response.json(resposta.body, { status: resposta.status });
   } catch (error) {
     return toErrorResponse(error);

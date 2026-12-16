@@ -1,11 +1,13 @@
-import type { CotacaoResult, SnapshotCotacao } from "../models/types/cotacao";
-
-export type NovaCotacaoPersistida = {
-  autor: string;
-  resultado: CotacaoResult;
-};
+import type {
+  CotacaoPersistida,
+  CotacaoResumo,
+  FiltroHistorico,
+  NovaCotacaoPersistida,
+} from "../models/types/historico";
 
 export interface CotacaoRepository {
-  confirmar(entrada: NovaCotacaoPersistida): Promise<SnapshotCotacao>;
-  buscarPorNumero(numero: number): Promise<SnapshotCotacao | null>;
+  confirmar(entrada: NovaCotacaoPersistida): Promise<CotacaoPersistida>;
+  buscarPorId(id: string): Promise<CotacaoPersistida | null>;
+  buscarPorNumero(numero: number): Promise<CotacaoPersistida | null>;
+  listar(filtro?: FiltroHistorico): Promise<CotacaoResumo[]>;
 }

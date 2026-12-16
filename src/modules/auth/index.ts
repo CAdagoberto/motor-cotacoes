@@ -1,5 +1,5 @@
-/**
- * Módulo de autenticação.
- * Controllers, services, repositories e domínio serão preenchidos nas próximas tarefas.
- */
-export {};
+export { resolverResponsavel } from "./domain/responsavel";
+export {
+  obterResponsavelAutenticado,
+  obterUsuarioAutenticado,
+} from "./services/sessao.service";

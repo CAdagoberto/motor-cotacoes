@@ -1,14 +1,22 @@
 import { AppError } from "@/lib/errors/app-error";
 import type { CotacaoService } from "../services/cotacao.service";
-import type { CotacaoResult, SnapshotCotacao } from "../models/types/cotacao";
+import type { CotacaoResult } from "../models/types/cotacao";
+import type {
+  CotacaoPersistida,
+  CotacaoResumo,
+  FiltroHistorico,
+  ResponsavelCotacao,
+} from "../models/types/historico";
 
 export type CotacaoHttpResponse = {
   status: number;
   body:
     | CotacaoResult
+    | CotacaoPersistida
+    | CotacaoResumo[]
     | {
         resultado: CotacaoResult;
-        snapshot: SnapshotCotacao | null;
+        registro: CotacaoPersistida | null;
       };
 };
 
@@ -23,15 +31,44 @@ export class CotacaoController {
     };
   }
 
-  async confirmar(payload: unknown, autor: string): Promise<CotacaoHttpResponse> {
-    if (!autor.trim()) {
-      throw new AppError("VALIDATION_ERROR", "O autor da cotação é obrigatório.", 400);
+  async confirmar(
+    payload: unknown,
+    autor: ResponsavelCotacao,
+    clienteId?: string | null,
+  ): Promise<CotacaoHttpResponse> {
+    if (!autor.id.trim()) {
+      throw new AppError("UNAUTHORIZED", "É necessário estar autenticado.", 401);
     }
 
-    const confirmacao = await this.service.confirmar(payload, autor.trim());
+    const confirmacao = await this.service.confirmar(payload, autor, clienteId);
     return {
       status: confirmacao.resultado.status === "erro" ? 400 : 201,
       body: confirmacao,
     };
+  }
+
+  async listar(filtro: FiltroHistorico): Promise<CotacaoHttpResponse> {
+    const registros = await this.service.listar(filtro);
+    return { status: 200, body: registros };
+  }
+
+  async buscarPorId(id: string): Promise<CotacaoHttpResponse> {
+    const registro = await this.service.buscarPorId(id);
+    if (!registro) {
+      throw new AppError("NOT_FOUND", "Cotação não encontrada.", 404);
+    }
+    return { status: 200, body: registro };
+  }
+
+  async buscarPorNumero(numero: number): Promise<CotacaoHttpResponse> {
+    if (!Number.isInteger(numero) || numero <= 0) {
+      throw new AppError("VALIDATION_ERROR", "O número da cotação é inválido.", 400);
+    }
+
+    const registro = await this.service.buscarPorNumero(numero);
+    if (!registro) {
+      throw new AppError("NOT_FOUND", "Cotação não encontrada.", 404);
+    }
+    return { status: 200, body: registro };
   }
 }

@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { cotar } from "../../domain/cotar";
+import { montarSnapshotPersistido } from "../../domain/persistencia";
+import { parseCotacaoInput } from "../../models/schemas/cotacao-input";
 import { SupabaseCatalogoRepository } from "../../repositories/supabase-catalogo.repository";
 import { SupabaseCotacaoRepository } from "../../repositories/supabase-cotacao.repository";
 
@@ -64,34 +66,55 @@ describe.skipIf(!podeIntegrar)("integração com o Supabase", () => {
     }
   });
 
-  it("grava um snapshot sequencial e consegue lê-lo depois", async () => {
+  it("grava snapshot com id único, número sequencial e recupera sem recalcular", async () => {
     const client = createClient(url!, secret!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const catalogo = await new SupabaseCatalogoRepository(client).carregar();
-    const resultado = cotar(
-      {
-        data: "2026-12-14",
-        base: "ligados-007",
-        uf: "SC",
-        tipo: "carro",
-        marca: "BYD",
-        modelo: "Dolphin Mini GS (Elétrico)",
-        ano_modelo: 2027,
-        valor_fipe_centavos: 11_597_500,
-      },
-      catalogo,
-    );
+    const entrada = {
+      data: "2026-12-14",
+      base: "ligados-007",
+      uf: "SC",
+      tipo: "carro" as const,
+      marca: "BYD",
+      modelo: "Dolphin Mini GS (Elétrico)",
+      ano_modelo: 2027,
+      valor_fipe_centavos: 11_597_500,
+    };
+    const parsed = parseCotacaoInput(entrada);
+    if (!parsed.ok) {
+      throw new Error(parsed.mensagem);
+    }
 
+    const resultado = cotar(parsed.value, catalogo);
     const repositorio = new SupabaseCotacaoRepository(client);
-    const snapshot = await repositorio.confirmar({
-      autor: "teste.integracao",
-      resultado,
+    const autorId = "11111111-1111-4111-8111-111111111111";
+    const primeira = await repositorio.confirmar({
+      autor: { id: autorId, nome: "teste.integracao" },
+      dataComercial: parsed.value.data,
+      snapshot: montarSnapshotPersistido(parsed.value, resultado),
     });
-    const lido = await repositorio.buscarPorNumero(snapshot.numero);
+    const segunda = await repositorio.confirmar({
+      autor: { id: autorId, nome: "teste.integracao" },
+      dataComercial: parsed.value.data,
+      snapshot: montarSnapshotPersistido(parsed.value, resultado),
+    });
 
-    expect(snapshot.numero).toBeGreaterThan(0);
-    expect(lido?.resultado.status).toBe("fora_da_tabela");
-    expect(lido?.autor).toBe("teste.integracao");
+    const porId = await repositorio.buscarPorId(primeira.id);
+    const porNumero = await repositorio.buscarPorNumero(primeira.numero);
+    const porResponsavel = await repositorio.listar({ responsavelId: autorId });
+    const foraDaTabela = await repositorio.listar({
+      status: "fora_da_tabela",
+      motivo: "nao_coberto",
+    });
+
+    expect(primeira.id).not.toBe(segunda.id);
+    expect(segunda.numero).toBeGreaterThan(primeira.numero);
+    expect(porId?.snapshot.entrada.marca).toBe("BYD");
+    expect(porNumero?.id).toBe(primeira.id);
+    expect(porResponsavel.some((item) => item.id === primeira.id)).toBe(true);
+    expect(foraDaTabela.some((item) => item.motivo === "nao_coberto")).toBe(true);
+    expect(primeira.criado_em).toBeTruthy();
+    expect(primeira.data_comercial).toBe("2026-12-14");
   });
 });

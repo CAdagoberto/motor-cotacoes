@@ -1,7 +1,15 @@
 import { cotar } from "../domain/cotar";
+import { montarSnapshotPersistido } from "../domain/persistencia";
+import { parseCotacaoInput } from "../models/schemas/cotacao-input";
 import type { CatalogoRepository } from "../repositories/catalogo.repository";
 import type { CotacaoRepository } from "../repositories/cotacao.repository";
-import type { CotacaoResult, SnapshotCotacao } from "../models/types/cotacao";
+import type { CotacaoResult } from "../models/types/cotacao";
+import type {
+  CotacaoPersistida,
+  CotacaoResumo,
+  FiltroHistorico,
+  ResponsavelCotacao,
+} from "../models/types/historico";
 
 export class CotacaoService {
   constructor(
@@ -14,21 +22,50 @@ export class CotacaoService {
     return cotar(input, catalogo);
   }
 
-  async confirmar(input: unknown, autor: string): Promise<{
+  async confirmar(
+    input: unknown,
+    autor: ResponsavelCotacao,
+    clienteId?: string | null,
+  ): Promise<{
     resultado: CotacaoResult;
-    snapshot: SnapshotCotacao | null;
+    registro: CotacaoPersistida | null;
   }> {
-    const resultado = await this.calcular(input);
-
-    if (resultado.status === "erro") {
-      return { resultado, snapshot: null };
+    const parsed = parseCotacaoInput(input);
+    if (!parsed.ok) {
+      return {
+        resultado: {
+          status: "erro",
+          codigo: "entrada_invalida",
+          mensagem: parsed.mensagem,
+        },
+        registro: null,
+      };
     }
 
-    const snapshot = await this.cotacaoRepository.confirmar({
+    const resultado = await this.calcular(parsed.value);
+    if (resultado.status === "erro") {
+      return { resultado, registro: null };
+    }
+
+    const registro = await this.cotacaoRepository.confirmar({
       autor,
-      resultado,
+      clienteId,
+      dataComercial: parsed.value.data,
+      snapshot: montarSnapshotPersistido(parsed.value, resultado),
     });
 
-    return { resultado, snapshot };
+    return { resultado, registro };
+  }
+
+  async listar(filtro?: FiltroHistorico): Promise<CotacaoResumo[]> {
+    return this.cotacaoRepository.listar(filtro);
+  }
+
+  async buscarPorId(id: string): Promise<CotacaoPersistida | null> {
+    return this.cotacaoRepository.buscarPorId(id);
+  }
+
+  async buscarPorNumero(numero: number): Promise<CotacaoPersistida | null> {
+    return this.cotacaoRepository.buscarPorNumero(numero);
   }
 }

@@ -1,6 +1,6 @@
 # Motor de Cotações — Pancore
 
-Sistema de cotação de proteção veicular. Esta etapa entrega o núcleo do motor: regras comerciais, cálculo determinístico e snapshot imutável.
+Sistema de cotação de proteção veicular. O núcleo calcula a cotação; a persistência grava um snapshot imutável e o histórico consulta esse retrato sem recalcular o motor.
 
 ## Como rodar
 
@@ -23,7 +23,7 @@ npm run db:seed
 npm run db:validate
 ```
 
-## Testes do motor
+## Testes
 
 ```bash
 npm test
@@ -31,9 +31,14 @@ npm test
 
 Os casos oficiais P01 a P10 usam o `dados.json`. Os testes de integração com o Supabase rodam quando as variáveis de ambiente estão disponíveis.
 
-## API do motor
+## API
 
 - `POST /api/cotacoes` calcula a cotação em memória.
-- `POST /api/cotacoes/confirmar` calcula e grava o snapshot.
+- `POST /api/cotacoes/confirmar` calcula e grava o snapshot. Exige usuário autenticado.
+- `GET /api/cotacoes` lista o histórico. Filtros: `responsavel`, `cliente`, `status`, `motivo`, `de`, `ate`.
+- `GET /api/cotacoes/[id]` consulta pelo identificador.
+- `GET /api/cotacoes/numero/[numero]` consulta pelo número sequencial.
 
-O contrato de entrada segue o playbook: `data`, `base`, `uf`, `tipo`, `marca`, `modelo`, `ano_modelo`, `valor_fipe_centavos`, `plano`, `adicionais`, `adesoes` e `cupom_pct`.
+O contrato de cálculo segue o playbook: `data`, `base`, `uf`, `tipo`, `marca`, `modelo`, `ano_modelo`, `valor_fipe_centavos`, `plano`, `adicionais`, `adesoes` e `cupom_pct`.
+
+A consulta do histórico lê o snapshot gravado e não executa o motor de novo.

@@ -1,8 +1,8 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { formatarReais } from "@/lib/format";
+import { formatarReais, formatarReaisDigitando, reaisParaCentavos } from "@/lib/format";
 import type { CotacaoResult } from "@/modules/cotacoes/models/types/cotacao";
 
 type BaseOpcao = {
@@ -16,16 +16,22 @@ type FormularioNegociacaoProps = {
   dataPadrao: string;
 };
 
-function reaisParaCentavos(valor: string): number | null {
-  const normalizado = valor.replace(/\./g, "").replace(",", ".").trim();
-  if (!normalizado) {
-    return null;
+function posicaoCursorReais(formatado: string, significativosAntes: number): number {
+  if (significativosAntes <= 0) {
+    return 0;
   }
-  const reais = Number(normalizado);
-  if (!Number.isFinite(reais) || reais < 0) {
-    return null;
+
+  let vistos = 0;
+  for (let indice = 0; indice < formatado.length; indice += 1) {
+    if (formatado[indice] !== ".") {
+      vistos += 1;
+    }
+    if (vistos >= significativosAntes) {
+      return indice + 1;
+    }
   }
-  return Math.round(reais * 100);
+
+  return formatado.length;
 }
 
 export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegociacaoProps) {
@@ -37,6 +43,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   const [modelo, setModelo] = useState("");
   const [ano, setAno] = useState("");
   const [valor, setValor] = useState("");
+  const valorRef = useRef<HTMLInputElement>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<CotacaoResult | null>(null);
   const [registroId, setRegistroId] = useState<string | null>(null);
@@ -56,6 +63,23 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
       valor_fipe_centavos: valorFipe,
     };
   }, [ano, base, data, marca, modelo, tipo, uf, valor]);
+
+  function aoDigitarValor(event: ChangeEvent<HTMLInputElement>) {
+    const bruto = event.target.value;
+    const caret = event.target.selectionStart ?? bruto.length;
+    const significativosAntes = bruto.slice(0, caret).replace(/[^\d,]/g, "").length;
+    const formatado = formatarReaisDigitando(bruto);
+    setValor(formatado);
+
+    requestAnimationFrame(() => {
+      const campo = valorRef.current;
+      if (!campo) {
+        return;
+      }
+      const posicao = posicaoCursorReais(formatado, significativosAntes);
+      campo.setSelectionRange(posicao, posicao);
+    });
+  }
 
   async function cotar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -206,10 +230,11 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
         <label className="block text-sm">
           Valor FIPE (R$)
           <input
+            ref={valorRef}
             value={valor}
-            onChange={(event) => setValor(event.target.value)}
+            onChange={aoDigitarValor}
             inputMode="decimal"
-            placeholder="45000,00"
+            placeholder="45.000,00"
             className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
             required
           />

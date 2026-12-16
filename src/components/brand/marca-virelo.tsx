@@ -3,10 +3,29 @@ import { MARCA } from "@/config/brand";
 
 type MarcaVireloProps = {
   tamanho?: "sm" | "md";
+  empilhada?: boolean;
 };
 
-export function MarcaVirelo({ tamanho = "md" }: MarcaVireloProps) {
-  const logo = tamanho === "sm" ? 36 : 52;
+export function MarcaVirelo({ tamanho = "md", empilhada = false }: MarcaVireloProps) {
+  const logo = tamanho === "sm" ? 36 : empilhada ? 72 : 52;
+
+  if (empilhada) {
+    return (
+      <div className="flex flex-col items-center gap-2 text-center">
+        <Image
+          src={MARCA.logoSrc}
+          alt=""
+          width={logo}
+          height={Math.round(logo * 0.54)}
+          className="h-auto w-auto"
+          priority
+        />
+        <p className="text-sm font-semibold tracking-[0.18em] text-[#0b6fd6] uppercase">
+          {MARCA.nome}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-3">

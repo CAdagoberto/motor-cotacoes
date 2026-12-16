@@ -1,9 +1,9 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FundoLogosVirelo } from "@/components/brand/fundo-logos-virelo";
+import { MarcaVirelo } from "@/components/brand/marca-virelo";
 import { MARCA } from "@/config/brand";
 
 export default function LoginPage() {
@@ -44,17 +44,6 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-1 flex-col bg-white md:flex-row">
       <section className="relative flex min-h-[280px] flex-col overflow-hidden bg-[linear-gradient(160deg,#0847a8_0%,#0b6fd6_48%,#2eb4ea_100%)] px-8 py-8 text-white md:min-h-screen md:w-[52%] md:px-14 md:py-12">
         <FundoLogosVirelo />
-        <div className="relative z-10 flex items-center gap-3">
-          <Image
-            src={MARCA.logoCinzaSrc}
-            alt=""
-            width={56}
-            height={30}
-            className="h-8 w-auto"
-            priority
-          />
-          <p className="text-sm font-semibold tracking-[0.18em] uppercase">{MARCA.nome}</p>
-        </div>
         <div className="relative z-10 flex flex-1 items-center">
           <div className="max-w-xl">
             <h1 className="text-[clamp(3.25rem,7vw,7.5rem)] leading-[0.95] tracking-tight">
@@ -70,40 +59,43 @@ export default function LoginPage() {
       </section>
 
       <section className="flex flex-1 items-center justify-center px-6 py-12 md:px-12">
-        <form className="flex w-full max-w-sm flex-col gap-4" onSubmit={onSubmit}>
-          <label className="flex flex-col overflow-hidden rounded-md border border-[#0b6fd6] bg-white">
-            <span className="px-4 pt-2 text-xs font-medium text-[#0b6fd6]">E-mail</span>
-            <input
-              className="border-0 bg-transparent px-4 pb-2 text-base text-zinc-900 outline-none"
-              type="email"
-              autoComplete="username"
-              placeholder="seu e-mail"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </label>
-          <label className="flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white focus-within:border-[#0b6fd6]">
-            <span className="px-4 pt-2 text-xs font-medium text-zinc-500">Senha</span>
-            <input
-              className="border-0 bg-transparent px-4 pb-2 text-base text-zinc-900 outline-none"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Digite sua senha"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </label>
-          {erro ? <p className="text-sm text-red-700">{erro}</p> : null}
-          <button
-            className="mt-2 rounded-md bg-[#0b6fd6] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-            type="submit"
-            disabled={enviando}
-          >
-            {enviando ? "Entrando..." : "Entrar"}
-          </button>
-        </form>
+        <div className="flex w-full max-w-sm flex-col items-center gap-8">
+          <MarcaVirelo empilhada />
+          <form className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
+            <label className="flex flex-col overflow-hidden rounded-md border border-[#0b6fd6] bg-white">
+              <span className="px-4 pt-2 text-xs font-medium text-[#0b6fd6]">E-mail</span>
+              <input
+                className="border-0 bg-transparent px-4 pb-2 text-base text-zinc-900 outline-none"
+                type="email"
+                autoComplete="username"
+                placeholder="seu e-mail"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </label>
+            <label className="flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white focus-within:border-[#0b6fd6]">
+              <span className="px-4 pt-2 text-xs font-medium text-zinc-500">Senha</span>
+              <input
+                className="border-0 bg-transparent px-4 pb-2 text-base text-zinc-900 outline-none"
+                type="password"
+                autoComplete="current-password"
+                placeholder="Digite sua senha"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </label>
+            {erro ? <p className="text-sm text-red-700">{erro}</p> : null}
+            <button
+              className="mt-2 rounded-md bg-[#0b6fd6] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+              type="submit"
+              disabled={enviando}
+            >
+              {enviando ? "Entrando..." : "Entrar"}
+            </button>
+          </form>
+        </div>
       </section>
     </main>
   );

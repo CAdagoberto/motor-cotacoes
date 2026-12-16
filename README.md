@@ -31,8 +31,15 @@ npm test
 
 Os casos oficiais P01 a P10 usam o `dados.json`. Os testes de integração com o Supabase rodam quando as variáveis de ambiente estão disponíveis.
 
+## Acesso
+
+A tela `/login` autentica o vendedor. Sem sessão, gravar cotação e consultar histórico retornam 401.
+
 ## API
 
+- `POST /api/auth/login` inicia a sessão.
+- `POST /api/auth/logout` encerra a sessão.
+- `GET /api/auth/session` devolve o usuário autenticado.
 - `POST /api/cotacoes` calcula a cotação em memória.
 - `POST /api/cotacoes/confirmar` calcula e grava o snapshot. Exige usuário autenticado.
 - `GET /api/cotacoes` lista o histórico. Filtros: `responsavel`, `cliente`, `status`, `motivo`, `de`, `ate`.

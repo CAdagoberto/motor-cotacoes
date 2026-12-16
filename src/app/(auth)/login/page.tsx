@@ -62,8 +62,10 @@ export default function LoginPage() {
         <div className="flex w-full max-w-sm flex-col items-center gap-8">
           <MarcaVirelo empilhada />
           <form className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
-            <label className="flex flex-col overflow-hidden rounded-md border border-[#0b6fd6] bg-white">
-              <span className="px-4 pt-2 text-xs font-medium text-[#0b6fd6]">E-mail</span>
+            <label className="group relative flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-[#0b6fd6] before:opacity-0 focus-within:border-[#0b6fd6] focus-within:before:opacity-100">
+              <span className="px-4 pt-2 text-xs font-medium text-zinc-500 group-focus-within:text-[#0b6fd6]">
+                E-mail
+              </span>
               <input
                 className="border-0 bg-transparent px-4 pb-2 text-base text-zinc-900 outline-none"
                 type="email"
@@ -74,8 +76,10 @@ export default function LoginPage() {
                 required
               />
             </label>
-            <label className="flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white focus-within:border-[#0b6fd6]">
-              <span className="px-4 pt-2 text-xs font-medium text-zinc-500">Senha</span>
+            <label className="group relative flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-[#0b6fd6] before:opacity-0 focus-within:border-[#0b6fd6] focus-within:before:opacity-100">
+              <span className="px-4 pt-2 text-xs font-medium text-zinc-500 group-focus-within:text-[#0b6fd6]">
+                Senha
+              </span>
               <input
                 className="border-0 bg-transparent px-4 pb-2 text-base text-zinc-900 outline-none"
                 type="password"

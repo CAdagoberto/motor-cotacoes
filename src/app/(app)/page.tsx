@@ -43,8 +43,8 @@ async function ResumoInicio() {
   ]);
 
   const cotacoesHoje = doDia.body;
-  const comPlano = cotacoesHoje.filter((item) => item.status === "ok").length;
-  const foraDaTabela = cotacoesHoje.filter((item) => item.status === "fora_da_tabela").length;
+  const comPlano = todas.body.filter((item) => item.status === "ok").length;
+  const foraDaTabela = todas.body.filter((item) => item.status === "fora_da_tabela").length;
 
   return (
     <>

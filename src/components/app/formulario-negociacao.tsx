@@ -21,10 +21,12 @@ import {
   faCircleCheck,
   faFileCirclePlus,
   faFloppyDisk,
+  faEnvelope,
   faListCheck,
   faLocationDot,
   faMagnifyingGlass,
   faMoneyBillWave,
+  faPhone,
   faShieldHalved,
   faTag,
   faUser,
@@ -58,6 +60,11 @@ type TipoVeiculo = CotacaoInput["tipo"];
 type CupomSelecionado = "" | "5" | "10" | "15";
 type PayloadNegociacao = Omit<CotacaoInput, "valor_fipe_centavos"> & {
   valor_fipe_centavos: number | null;
+};
+
+type CotacaoConcluida = {
+  entrada: CotacaoInput;
+  resultado: Exclude<CotacaoResult, { status: "erro" }>;
 };
 
 type OpcaoSelect<T extends string> = {
@@ -596,6 +603,7 @@ export function FormularioNegociacao({
   const [registroId, setRegistroId] = useState<string | null>(null);
   const [numeroRegistro, setNumeroRegistro] = useState<number | null>(null);
   const [linkProposta, setLinkProposta] = useState<string | null>(null);
+  const [cotacaoConcluida, setCotacaoConcluida] = useState<CotacaoConcluida | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [etapa, setEtapa] = useState<EtapaNegociacao | "conclusao">("dados");
   const [reabrindoCotacao, setReabrindoCotacao] = useState(false);
@@ -1224,6 +1232,7 @@ export function FormularioNegociacao({
   function limparResultadoAnterior() {
     requisicaoAjusteId.current += 1;
     setResultado(null);
+    setCotacaoConcluida(null);
     setRegistroId(null);
     setNumeroRegistro(null);
     setErro(null);
@@ -1551,6 +1560,10 @@ export function FormularioNegociacao({
   }
 
   async function confirmar() {
+    if (!resultado || resultado.status === "erro") {
+      setErro("Gere a cotação antes de concluir a negociação.");
+      return;
+    }
     if (reabrindoCotacao && !planoSelecionado) {
       setErro("Selecione um plano antes de gravar a nova versão da cotação.");
       return;
@@ -1572,6 +1585,10 @@ export function FormularioNegociacao({
       setErro("Informe o valor FIPE em reais.");
       return;
     }
+    const entradaConcluida: CotacaoInput = {
+      ...payload,
+      valor_fipe_centavos: payload.valor_fipe_centavos,
+    };
 
     const removerRascunhoSalvo = rascunhoId !== null;
     setEnviando(true);
@@ -1607,6 +1624,7 @@ export function FormularioNegociacao({
       setRegistroId(corpo.registro.id);
       setNumeroRegistro(corpo.registro.numero);
       setLinkProposta(corpo.link_publico ?? null);
+      setCotacaoConcluida({ entrada: entradaConcluida, resultado });
       limparFormularioParaNovaCotacao();
       try {
         await filaSalvamentoRascunhoRef.current;
@@ -1676,6 +1694,7 @@ export function FormularioNegociacao({
   function iniciarNovaNegociacao() {
     limparFormularioParaNovaCotacao();
     setResultado(null);
+    setCotacaoConcluida(null);
     setRegistroId(null);
     setNumeroRegistro(null);
     setPlanoSelecionado("");
@@ -1749,6 +1768,15 @@ export function FormularioNegociacao({
     },
   ] as const;
   const indiceEtapaAtual = etapasDoFluxo.findIndex((item) => item.id === etapa);
+  const resultadoConcluido = cotacaoConcluida?.resultado;
+  const planoConcluido =
+    resultadoConcluido?.status === "ok"
+      ? resultadoConcluido.dados.planos.find(
+          (plano) =>
+            plano.plano === resultadoConcluido.dados.plano_escolhido || plano.selecionado,
+        ) ?? null
+      : null;
+  const entradaConcluida = cotacaoConcluida?.entrada;
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
@@ -2668,65 +2696,232 @@ export function FormularioNegociacao({
       ) : null}
 
       {!rascunhoCarregando && etapa === "conclusao" && registroId ? (
-        <section className="mx-auto w-full max-w-3xl rounded-3xl border border-green-200 bg-white p-6 text-center shadow-sm sm:p-10">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-2xl font-bold text-green-800">
-            ✓
-          </span>
-          <p className="mt-5 text-sm font-semibold uppercase tracking-wide text-green-800">
-            Negociação concluída
-          </p>
-          <h2 className="mt-2 text-2xl font-bold text-zinc-950">
-            Cotação{numeroRegistro ? ` #${numeroRegistro}` : ""} registrada
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-zinc-600">
-            A cotação foi salva com os dados e valores selecionados. Você pode consultar os detalhes
-            ou iniciar uma nova negociação.
-          </p>
-          {!linkProposta ? (
-            <p className="mx-auto mt-3 max-w-xl text-sm text-amber-900">
-              Somente cotações com um plano selecionado geram um link de proposta pública para o
-              cliente.
+        <section className="space-y-5">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-zinc-950 sm:text-2xl">
+                Negociação concluída com sucesso!
+              </h2>
+              <p className="mt-1 text-sm text-zinc-600">
+                A cotação foi registrada e o plano selecionado está pronto para compartilhar.
+              </p>
+            </div>
+            <p className="w-fit rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-900">
+              Cotação nº {numeroRegistro ?? "registrada"}
             </p>
-          ) : null}
+          </header>
+
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-green-950"
+          >
+            <FontAwesomeIcon
+              icon={faCircleCheck}
+              className="mt-0.5 text-green-700"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-semibold">Cotação finalizada e registrada no sistema</p>
+              <p className="mt-1 text-sm text-green-900">
+                Confira os dados abaixo ou abra o registro completo da cotação.
+              </p>
+            </div>
+          </div>
+
           {erroRascunho ? (
-            <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm text-amber-900">
+            <p
+              role="alert"
+              className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+            >
               {erroRascunho}
             </p>
           ) : null}
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href={`/cotacoes/${registroId}`}
-              className="rounded-xl bg-[#0b6fd6] px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
-            >
-              Abrir cotação
-            </Link>
-            {linkProposta ? (
-              <Link
-                href={linkProposta}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl border border-[#0b6fd6] px-5 py-3 text-center text-sm font-semibold text-[#0b6fd6] transition hover:bg-blue-50"
-              >
-                Abrir proposta pública
-              </Link>
-            ) : null}
-            <button
-              type="button"
-              onClick={iniciarNovaNegociacao}
-              disabled={enviando}
-              className="rounded-xl border border-zinc-200 px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Nova negociação
-            </button>
-          </div>
-          {linkProposta ? (
-            <div className="mt-6 border-t border-zinc-100 pt-5 text-left">
-              <h3 className="mb-3 text-sm font-semibold text-zinc-900">
-                Link da proposta para enviar ao cliente
+
+          <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-950">
+              <FontAwesomeIcon icon={faShieldHalved} className="text-[#0b6fd6]" aria-hidden="true" />
+              Plano selecionado
+            </h3>
+            {planoConcluido ? (
+              <article className="mt-4 rounded-2xl border border-[#0b6fd6]/30 bg-blue-50/50 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-blue-800">Plano escolhido para a cotação</p>
+                    <h4 className="mt-1 text-lg font-bold text-zinc-950">{planoConcluido.nome}</h4>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">
+                    <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" />
+                    Registrado
+                  </span>
+                </div>
+                <div className="mt-4 grid gap-4 border-t border-blue-100 pt-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-sm text-zinc-600">Mensalidade</p>
+                    <p className="mt-1 text-xl font-bold text-[#12324a]">
+                      {formatarReais(planoConcluido.mensalidade_final_centavos)}
+                      <span className="ml-1 text-sm font-medium">/ mês</span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-zinc-600">Taxa de adesão</p>
+                    <p className="mt-1 text-lg font-semibold text-zinc-900">
+                      {formatarReais(planoConcluido.adesao_final_centavos)} (única)
+                    </p>
+                  </div>
+                </div>
+                {planoConcluido.servicos.length > 0 ? (
+                  <details className="mt-4 border-t border-blue-100 pt-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-[#0b6fd6] marker:text-[#0b6fd6]">
+                      <FontAwesomeIcon icon={faListCheck} className="mr-2" aria-hidden="true" />
+                      Coberturas e benefícios ({planoConcluido.servicos.length})
+                    </summary>
+                    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {planoConcluido.servicos.map((servico) => (
+                        <li
+                          key={servico.id}
+                          className="rounded-xl border border-zinc-100 bg-white p-3 text-sm leading-5 text-zinc-700"
+                        >
+                          <span className="font-semibold text-zinc-900">{servico.nome}</span>
+                          {servico.detalhe ? (
+                            <span className="block text-zinc-600">{servico.detalhe}</span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </article>
+            ) : (
+              <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                {resultadoConcluido?.status === "fora_da_tabela"
+                  ? resultadoConcluido.mensagem
+                  : "A cotação foi registrada sem um plano selecionado."}
+              </p>
+            )}
+          </section>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-950">
+                <FontAwesomeIcon icon={faUser} className="text-[#0b6fd6]" aria-hidden="true" />
+                Dados do cliente
               </h3>
-              <AcoesPropostaPublica href={linkProposta} />
+              <dl className="mt-4 grid gap-4">
+                <div>
+                  <dt className="text-sm text-zinc-500">Nome</dt>
+                  <dd className="font-medium text-zinc-950">
+                    {entradaConcluida?.cliente?.nome || "Não informado"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1.5 text-sm text-zinc-500">
+                    <FontAwesomeIcon icon={faPhone} aria-hidden="true" />
+                    Celular
+                  </dt>
+                  <dd className="font-medium text-zinc-900">
+                    {entradaConcluida?.cliente?.celular || "Não informado"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1.5 text-sm text-zinc-500">
+                    <FontAwesomeIcon icon={faEnvelope} aria-hidden="true" />
+                    E-mail
+                  </dt>
+                  <dd className="break-all font-medium text-zinc-900">
+                    {entradaConcluida?.cliente?.email || "Não informado"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-950">
+                <FontAwesomeIcon icon={faCarSide} className="text-[#0b6fd6]" aria-hidden="true" />
+                Dados do veículo
+              </h3>
+              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <dt className="text-sm text-zinc-500">Veículo</dt>
+                  <dd className="font-medium text-zinc-950">
+                    {[entradaConcluida?.marca, entradaConcluida?.modelo].filter(Boolean).join(" ") ||
+                      "Não informado"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-zinc-500">Tipo</dt>
+                  <dd className="font-medium text-zinc-900">
+                    {entradaConcluida?.tipo === "carro"
+                      ? "Carro"
+                      : entradaConcluida?.tipo === "moto"
+                        ? "Moto"
+                        : "Caminhão"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-zinc-500">Ano-modelo</dt>
+                  <dd className="font-medium text-zinc-900">
+                    {entradaConcluida?.ano_modelo ?? "Não informado"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-zinc-500">Placa</dt>
+                  <dd className="font-medium text-zinc-900">
+                    {entradaConcluida?.placa || "Não informada"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-zinc-500">Estado</dt>
+                  <dd className="font-medium text-zinc-900">
+                    {entradaConcluida?.uf || "Não informado"}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-sm text-zinc-500">Valor FIPE</dt>
+                  <dd className="font-medium text-zinc-900">
+                    {entradaConcluida
+                      ? formatarReais(entradaConcluida.valor_fipe_centavos)
+                      : "Não informado"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+
+          <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-950">
+              <FontAwesomeIcon icon={faListCheck} className="text-[#0b6fd6]" aria-hidden="true" />
+              Proposta e ações
+            </h3>
+            {linkProposta ? (
+              <div className="mt-4">
+                <p className="mb-3 text-sm text-zinc-600">
+                  Link público da proposta para compartilhar com o cliente.
+                </p>
+                <AcoesPropostaPublica href={linkProposta} />
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-amber-900">
+                Esta cotação não possui um plano selecionado e, por isso, não gerou uma proposta
+                pública.
+              </p>
+            )}
+            <div className="mt-5 flex flex-wrap gap-3 border-t border-zinc-100 pt-5">
+              <Link
+                href={`/cotacoes/${registroId}`}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0b6fd6] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+              >
+                Abrir cotação
+              </Link>
+              <button
+                type="button"
+                onClick={iniciarNovaNegociacao}
+                disabled={enviando}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200 px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Nova negociação
+              </button>
             </div>
-          ) : null}
+          </section>
         </section>
       ) : null}
 

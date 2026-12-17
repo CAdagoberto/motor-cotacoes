@@ -132,7 +132,7 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
         />
       ) : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#0f2744] transition-transform md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#0f2744] transition-transform md:translate-x-0 ${
           aberto ? "translate-x-0" : "-translate-x-full"
         }`}
       >

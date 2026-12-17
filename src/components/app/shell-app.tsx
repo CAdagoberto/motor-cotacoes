@@ -12,7 +12,7 @@ export function ShellApp({
   return (
     <div className="flex min-h-screen bg-[#f4f7fb]">
       <MenuApp usuario={usuario} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col md:ml-72">
         <CabecalhoApp usuario={usuario} />
         <div className="flex-1 px-4 py-6 md:px-8">{children}</div>
       </div>

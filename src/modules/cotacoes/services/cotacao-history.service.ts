@@ -21,8 +21,8 @@ export class CotacaoHistoryService {
     });
   }
 
-  async listarPainel(usuarioId: string): Promise<CotacaoPainelResumo[]> {
-    return this.cotacaoRepository.listarPainel(usuarioId, 8);
+  async listarPainel(usuarioId: string, limite = 8): Promise<CotacaoPainelResumo[]> {
+    return this.cotacaoRepository.listarPainel(usuarioId, limite);
   }
 
   async buscarPorId(usuarioId: string, id: string): Promise<CotacaoPersistida> {

@@ -9,8 +9,8 @@ export class CotacaoHistoryController {
     return { status: 200, body: registros };
   }
 
-  async listarPainel(usuarioId: string) {
-    const registros = await this.historyService.listarPainel(usuarioId);
+  async listarPainel(usuarioId: string, limite?: number) {
+    const registros = await this.historyService.listarPainel(usuarioId, limite);
     return { status: 200, body: registros };
   }
 

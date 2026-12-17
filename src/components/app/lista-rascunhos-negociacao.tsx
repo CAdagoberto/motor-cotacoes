@@ -29,11 +29,9 @@ function resumoVeiculo(rascunho: NegociacaoRascunho): string {
 
 function statusRascunho(rascunho: NegociacaoRascunho): string {
   if (rascunho.dados.etapa === "planos") {
-    return rascunho.dados.planoSelecionado
-      ? "Rascunho · plano selecionado"
-      : "Rascunho · aguardando plano";
+    return rascunho.dados.planoSelecionado ? "Plano selecionado" : "Aguardando plano";
   }
-  return "Rascunho · dados do veículo";
+  return "Dados do veículo";
 }
 
 function dataAtualizacao(valor: string): string {
@@ -252,7 +250,7 @@ export function ListaRascunhosNegociacao() {
                   <span className="break-words">{resumoVeiculo(rascunho)}</span>
                 </p>
               </div>
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
+              <span className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
                 <FontAwesomeIcon icon={faFileLines} className="shrink-0" aria-hidden="true" />
                 <span>{statusRascunho(rascunho)}</span>
               </span>
@@ -281,9 +279,9 @@ export function ListaRascunhosNegociacao() {
           <table className="w-full table-fixed text-left text-sm">
             <colgroup>
               <col className="w-[15%]" />
-              <col className="w-[22%]" />
+              <col className="w-[20%]" />
               <col className="w-[8%]" />
-              <col className="w-[16%]" />
+              <col className="w-[18%]" />
               <col className="w-[13%]" />
               <col className="w-[26%]" />
             </colgroup>
@@ -333,8 +331,8 @@ export function ListaRascunhosNegociacao() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex max-w-full items-start gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
-                      <FontAwesomeIcon icon={faFileLines} className="mt-0.5 shrink-0" aria-hidden="true" />
+                    <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
+                      <FontAwesomeIcon icon={faFileLines} className="shrink-0" aria-hidden="true" />
                       <span>{statusRascunho(rascunho)}</span>
                     </span>
                   </td>

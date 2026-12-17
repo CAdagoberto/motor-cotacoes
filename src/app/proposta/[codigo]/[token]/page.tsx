@@ -95,12 +95,13 @@ function CarregandoProposta() {
     <main
       role="status"
       aria-busy="true"
-      className="min-h-screen bg-[linear-gradient(135deg,#dbeafe_0%,#f1f7ff_34%,#ffffff_78%)] p-6"
+      className="min-h-screen bg-[#f4f7fb]"
     >
-      <div className="mx-auto max-w-5xl space-y-4">
-        <div className="h-16 animate-pulse rounded-2xl bg-white/80" />
-        <div className="h-48 animate-pulse rounded-3xl bg-white/90" />
-        <div className="h-80 animate-pulse rounded-3xl bg-white/90" />
+      <div className="h-16 bg-[#102744]" />
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-6">
+        <div className="h-16 animate-pulse rounded-2xl bg-white" />
+        <div className="h-48 animate-pulse rounded-2xl bg-white" />
+        <div className="h-80 animate-pulse rounded-2xl bg-white" />
         <span className="sr-only">Carregando a proposta...</span>
       </div>
     </main>

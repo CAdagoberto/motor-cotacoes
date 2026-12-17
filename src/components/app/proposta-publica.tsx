@@ -1,10 +1,11 @@
 import { MARCA } from "@/config/brand";
-import { formatarReais } from "@/lib/format";
+import { formatarCelularDigitando, formatarReais } from "@/lib/format";
 import type { CotacaoPersistida } from "@/modules/cotacoes/models/types/historico";
 import type {
   CotacaoCalculada,
   PlanoCotado,
 } from "@/modules/cotacoes/models/types/cotacao";
+import { gerarCodigoProposta } from "@/modules/cotacoes/services/proposta-publica";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
@@ -26,8 +27,37 @@ import {
   faWrench,
 } from "@fortawesome/free-solid-svg-icons";
 import { BotaoBaixarPropostaPdf } from "./botao-baixar-proposta-pdf";
-import { FundoLogosVirelo } from "../brand/fundo-logos-virelo";
 import { MarcaVirelo } from "../brand/marca-virelo";
+
+const NOMES_UF: Record<string, string> = {
+  AC: "Acre",
+  AL: "Alagoas",
+  AP: "Amapá",
+  AM: "Amazonas",
+  BA: "Bahia",
+  CE: "Ceará",
+  DF: "Distrito Federal",
+  ES: "Espírito Santo",
+  GO: "Goiás",
+  MA: "Maranhão",
+  MT: "Mato Grosso",
+  MS: "Mato Grosso do Sul",
+  MG: "Minas Gerais",
+  PA: "Pará",
+  PB: "Paraíba",
+  PR: "Paraná",
+  PE: "Pernambuco",
+  PI: "Piauí",
+  RJ: "Rio de Janeiro",
+  RN: "Rio Grande do Norte",
+  RS: "Rio Grande do Sul",
+  RO: "Rondônia",
+  RR: "Roraima",
+  SC: "Santa Catarina",
+  SP: "São Paulo",
+  SE: "Sergipe",
+  TO: "Tocantins",
+};
 
 function dataPorExtenso(data: string): string {
   return new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", {
@@ -36,6 +66,24 @@ function dataPorExtenso(data: string): string {
     year: "numeric",
     timeZone: "America/Sao_Paulo",
   });
+}
+
+function nomeEstado(uf: string | undefined): string | null {
+  if (!uf) {
+    return null;
+  }
+
+  const sigla = uf.trim().toUpperCase();
+  return NOMES_UF[sigla] ?? sigla;
+}
+
+function detalheParticipacao(dados: CotacaoCalculada): string {
+  if (dados.participacao.tipo === "percentual" && dados.participacao.bps !== null) {
+    const percentual = (dados.participacao.bps / 100).toLocaleString("pt-BR");
+    return `${percentual}% da FIPE`;
+  }
+
+  return "Valor fixo, não compõe a mensalidade.";
 }
 
 function iconeDoServico(texto: string): IconDefinition {
@@ -64,6 +112,24 @@ function iconeDoServico(texto: string): IconDefinition {
   return faCircleCheck;
 }
 
+function CampoIdentificacao({
+  rotulo,
+  valor,
+  detalhe,
+}: {
+  rotulo: string;
+  valor: string;
+  detalhe?: string | null;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{rotulo}</p>
+      <p className="mt-1 text-base font-semibold text-[#102744]">{valor}</p>
+      {detalhe ? <p className="mt-0.5 text-sm text-zinc-600">{detalhe}</p> : null}
+    </div>
+  );
+}
+
 export function PropostaPublica({
   registro,
   plano,
@@ -76,129 +142,126 @@ export function PropostaPublica({
   dataAtual: string;
 }) {
   const entrada = registro.snapshot.entrada;
+  const cliente = entrada.cliente;
   const validade = dados.valida_ate;
   const expirou = validade < dataAtual;
   const nomeVeiculo =
     [entrada.marca, entrada.modelo].filter(Boolean).join(" ") || "Veículo informado";
   const dataEmissao = dataPorExtenso(dataAtual);
+  const codigo = gerarCodigoProposta(registro);
+  const estado = nomeEstado(entrada.uf);
+  const detalhesVeiculo = [
+    entrada.ano_modelo ? `Ano-modelo ${entrada.ano_modelo}` : null,
+    entrada.placa ? `Placa ${entrada.placa}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const contatoCliente = cliente
+    ? [formatarCelularDigitando(cliente.celular), cliente.email].filter(Boolean).join(" · ")
+    : null;
+  const adicionaisIncluidos = plano.adicionais.filter((adicional) => adicional.marcado);
+  const consultorEhEmail = registro.autor.nome.includes("@");
+  const nomeConsultor = consultorEhEmail ? MARCA.nome : registro.autor.nome;
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-[linear-gradient(135deg,#dbeafe_0%,#f1f7ff_34%,#ffffff_78%)] print:min-h-0 print:overflow-visible print:bg-white">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden print:hidden">
-        <FundoLogosVirelo densidade="cheia" tom="azul" />
-      </div>
-      <div className="relative z-10 min-h-screen print:min-h-0">
-        <header className="sticky top-0 z-30 border-b border-white/70 bg-white/90 shadow-sm backdrop-blur print:static print:border-0 print:bg-white print:shadow-none print:backdrop-blur-none">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-            <MarcaVirelo tamanho="sm" />
-            <span className="rounded-full border border-zinc-200 bg-white/80 px-3 py-1.5 text-sm font-medium text-zinc-700">
-              Proposta · {nomeVeiculo}
-            </span>
+    <main className="min-h-screen bg-[#f4f7fb] print:min-h-0 print:bg-white">
+      <header className="bg-[#102744] text-white print:bg-white print:text-[#102744]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <MarcaVirelo tamanho="sm" tom="escuro" />
+          <div className="text-left sm:text-right">
+            <p className="text-sm font-semibold">Proposta nº {codigo}</p>
+            <p className={`text-sm ${expirou ? "text-amber-200 print:text-amber-700" : "text-white/75 print:text-zinc-600"}`}>
+              {expirou
+                ? `Vencida em ${dataPorExtenso(validade)}`
+                : `Válida até ${dataPorExtenso(validade)}`}
+            </p>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:gap-3 print:px-0 print:py-0">
-          <section className=" p-5 text-center ">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:gap-3 print:px-0 print:py-0">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-[#0b6fd6]">Documento da cotação</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#102744] sm:text-3xl">
               Proposta de proteção veicular
             </h1>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
-              <p className={expirou ? "font-medium text-amber-700" : "font-medium text-emerald-700"}>
-                {expirou
-                  ? `Proposta vencida em ${dataPorExtenso(validade)}`
-                  : `Válida até ${dataPorExtenso(validade)}`}
-              </p>
-              <span className="text-zinc-400" aria-hidden="true">·</span>
-              <p className="text-zinc-600">Emitida em {dataEmissao}</p>
-            </div>
-            <div className="mt-4 flex justify-center print:hidden">
-              <BotaoBaixarPropostaPdf
-                nomeVeiculo={nomeVeiculo}
-                dataEmissao={dataEmissao}
-              />
-            </div>
-          </section>
+            <p className="mt-1 text-sm text-zinc-600">Emitida em {dataEmissao}</p>
+          </div>
+          <BotaoBaixarPropostaPdf nomeVeiculo={nomeVeiculo} dataEmissao={dataEmissao} />
+        </div>
 
-          <section className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm backdrop-blur sm:p-6 print:break-inside-avoid print:rounded-xl print:border print:border-zinc-200 print:bg-white print:shadow-none print:backdrop-blur-none">
-            <div className="relative z-10 min-w-0">
-              <p className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
-                Veículo cotado
-              </p>
-              <h2 className="mt-1 text-xl font-bold text-[#102744] sm:text-2xl">
-                {nomeVeiculo}
-              </h2>
-              <div className="mt-3 flex flex-wrap gap-2 text-sm text-zinc-700">
-                {entrada.ano_modelo ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5">
-                    Ano modelo: <strong className="font-bold">{entrada.ano_modelo}</strong>
-                  </span>
-                ) : null}
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50 px-3 py-1.5">
-                  Valor FIPE:
-                  <strong className="font-bold text-[#102744]">
-                    {formatarReais(dados.valor_fipe_centavos)}
-                  </strong>
-                </span>
-              </div>
-            </div>
-            <FontAwesomeIcon
-              icon={faCarSide}
-              className="mr-2 h-auto shrink-0 text-[#0b6fd6]/30 print:text-[#0b6fd6]/40"
-              style={{
-                width: "clamp(88px, 12vw, 144px)",
-                height: "clamp(70px, 9.6vw, 115px)",
-              }}
-              aria-hidden="true"
+        <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm print:rounded-none print:border-zinc-300 print:shadow-none">
+          <section className="grid gap-5 border-b border-zinc-200 px-5 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+            <CampoIdentificacao
+              rotulo="Cliente"
+              valor={cliente?.nome || "Cliente não informado"}
+              detalhe={contatoCliente}
+            />
+            <CampoIdentificacao
+              rotulo="Veículo"
+              valor={nomeVeiculo}
+              detalhe={detalhesVeiculo || null}
+            />
+            <CampoIdentificacao
+              rotulo="Valor FIPE"
+              valor={formatarReais(dados.valor_fipe_centavos)}
+            />
+            <CampoIdentificacao
+              rotulo="Circula em"
+              valor={estado || "Estado não informado"}
+              detalhe={dados.regional.nome}
             />
           </section>
 
-          <section
-            aria-label="Valores comerciais da proposta"
-            className="grid gap-3 md:grid-cols-3 print:grid-cols-3"
-          >
-            <article className="rounded-2xl border border-[#0b6fd6] bg-[#0b6fd6] p-5 text-white shadow-sm print:break-inside-avoid print:border print:bg-white print:text-[#102744] print:shadow-none">
-              <p className="text-sm font-semibold text-white/90 print:text-zinc-600">
-                Mensalidade
-              </p>
-              <p className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl print:text-[#102744]">
-                {formatarReais(plano.mensalidade_final_centavos)}
-                <span className="ml-1 text-sm font-medium text-white/80 print:text-zinc-500">/ mês</span>
-              </p>
-              <p className="mt-1 text-sm text-white/80 print:text-zinc-600">{plano.nome}</p>
-            </article>
+          <section className="border-b border-zinc-200 px-5 py-5 sm:px-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  Plano escolhido
+                </p>
+                <h2 className="mt-1 text-2xl font-bold text-[#102744]">{plano.nome}</h2>
+                <p className="mt-1 text-sm text-zinc-600">Proteção veicular</p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#102744] px-3 py-1 text-sm font-semibold text-white print:border print:border-[#102744] print:bg-white print:text-[#102744]">
+                <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" />
+                Escolhido
+              </span>
+            </div>
 
-            <article className="rounded-2xl border border-zinc-200 bg-white/90 p-5 shadow-sm print:break-inside-avoid print:shadow-none">
-              <p className="text-sm font-semibold text-zinc-600">Taxa de adesão</p>
-              <p className="mt-2 text-2xl font-bold tracking-tight text-[#102744] sm:text-3xl">
-                {formatarReais(plano.adesao_final_centavos)}
-              </p>
-              <p className="mt-1 text-sm text-zinc-500">Valor de adesão</p>
-            </article>
-
-            <article className="rounded-2xl border border-zinc-200 bg-white/90 p-5 shadow-sm print:break-inside-avoid print:shadow-none">
-              <p className="text-sm font-semibold text-zinc-600">
-                Participação em caso de evento coberto
-              </p>
-              <p className="mt-2 text-2xl font-bold tracking-tight text-[#102744] sm:text-3xl">
-                {formatarReais(dados.participacao.valor_centavos)}
-              </p>
-              <p className="mt-1 text-sm text-zinc-500">
-                Valor a cargo do associado; não compõe a mensalidade.
-              </p>
-            </article>
+            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+              <div>
+                <p className="text-sm font-medium text-zinc-500">Mensalidade</p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-[#102744]">
+                  {formatarReais(plano.mensalidade_final_centavos)}
+                  <span className="ml-1 text-sm font-semibold text-zinc-500">/mês</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-zinc-500">Adesão, uma vez</p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-[#102744]">
+                  {formatarReais(plano.adesao_final_centavos)}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-zinc-500">Participação em evento</p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-[#102744]">
+                  {formatarReais(dados.participacao.valor_centavos)}
+                </p>
+                <p className="mt-1 text-sm text-zinc-600">{detalheParticipacao(dados)}</p>
+              </div>
+            </div>
           </section>
 
-          <section className="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm backdrop-blur sm:p-6 print:rounded-xl print:border print:border-zinc-200 print:bg-white print:shadow-none print:backdrop-blur-none">
-            <div className="mb-4">
-              <h2 className="text-lg font-bold text-[#102744]">Serviços incluídos</h2>
-            </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
+          <section className="px-5 py-5 sm:px-6">
+            <h2 className="text-lg font-bold text-[#102744]">Serviços incluídos</h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {plano.servicos.map((servico) => (
                 <li
                   key={servico.id}
-                  className="flex min-w-0 items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-3 print:break-inside-avoid print:bg-white"
+                  className="flex min-w-0 items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 print:break-inside-avoid print:bg-white"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#0b6fd6]">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#0b6fd6] ring-1 ring-zinc-200">
                     <FontAwesomeIcon
                       icon={iconeDoServico(servico.texto)}
                       className="h-4 w-4"
@@ -210,9 +273,7 @@ export function PropostaPublica({
                       {servico.nome}
                     </span>
                     {servico.detalhe ? (
-                      <span className="mt-0.5 block text-sm text-zinc-600">
-                        {servico.detalhe}
-                      </span>
+                      <span className="mt-0.5 block text-sm text-zinc-600">{servico.detalhe}</span>
                     ) : null}
                   </span>
                 </li>
@@ -220,38 +281,50 @@ export function PropostaPublica({
             </ul>
           </section>
 
-          {plano.adicionais.some((adicional) => adicional.marcado) ? (
-            <section className="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm backdrop-blur sm:p-6 print:rounded-xl print:border print:border-zinc-200 print:bg-white print:shadow-none print:backdrop-blur-none">
+          {adicionaisIncluidos.length > 0 ? (
+            <section className="border-t border-zinc-200 px-5 py-5 sm:px-6">
               <h2 className="text-lg font-bold text-[#102744]">Adicionais incluídos</h2>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
-                {plano.adicionais
-                  .filter((adicional) => adicional.marcado)
-                  .map((adicional) => (
-                    <li
-                      key={adicional.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-3 print:break-inside-avoid print:bg-white"
-                    >
-                      <span className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                        <FontAwesomeIcon
-                          icon={faCircleCheck}
-                          className="h-4 w-4 text-[#0b6fd6]"
-                          aria-hidden="true"
-                        />
-                        {adicional.nome}
-                      </span>
-                      <span className="shrink-0 text-sm font-semibold text-[#102744]">
-                        {formatarReais(adicional.preco_centavos)}/mês
-                      </span>
-                    </li>
-                  ))}
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {adicionaisIncluidos.map((adicional) => (
+                  <li
+                    key={adicional.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 print:break-inside-avoid print:bg-white"
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+                      <FontAwesomeIcon
+                        icon={faCircleCheck}
+                        className="h-4 w-4 text-[#0b6fd6]"
+                        aria-hidden="true"
+                      />
+                      {adicional.nome}
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-[#102744]">
+                      {formatarReais(adicional.preco_centavos)}/mês
+                    </span>
+                  </li>
+                ))}
               </ul>
             </section>
           ) : null}
 
-          <footer className="pb-6 text-center text-sm text-zinc-500">
-            {MARCA.nome}
+          <footer className="grid gap-4 border-t border-zinc-200 bg-zinc-50 px-5 py-5 sm:grid-cols-3 sm:px-6 print:bg-white">
+            <CampoIdentificacao
+              rotulo="Consultor"
+              valor={nomeConsultor}
+              detalhe={consultorEhEmail ? "Equipe comercial" : MARCA.nome}
+            />
+            <CampoIdentificacao
+              rotulo="Cotação"
+              valor={`nº ${registro.numero}`}
+              detalhe={`Data comercial ${dataPorExtenso(registro.data_comercial)}`}
+            />
+            <CampoIdentificacao
+              rotulo="Validade"
+              valor={expirou ? "Proposta vencida" : dataPorExtenso(validade)}
+              detalhe="Os valores seguem o retrato gravado nesta cotação."
+            />
           </footer>
-        </div>
+        </article>
       </div>
     </main>
   );

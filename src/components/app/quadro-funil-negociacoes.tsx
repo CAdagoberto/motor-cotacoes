@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { formatarReais } from "@/lib/format";
 import {
@@ -54,6 +54,17 @@ function statusCartao(item: NegociacaoFunil): { texto: string; classes: string }
   return { texto: "Sem cotação", classes: "bg-zinc-100 text-zinc-700" };
 }
 
+type EtapaConfirmada = {
+  etapa: EtapaFunil;
+  atualizado_em: string;
+};
+
+function mapaEtapasConfirmadas(itens: NegociacaoFunil[]): Map<string, EtapaConfirmada> {
+  return new Map(
+    itens.map((item) => [item.id, { etapa: item.etapa, atualizado_em: item.atualizado_em }]),
+  );
+}
+
 function dataAtualizacao(iso: string): string {
   const data = new Date(iso);
   if (Number.isNaN(data.getTime())) {
@@ -79,49 +90,69 @@ export function QuadroFunilNegociacoes({
     .join("|");
   const [assinatura, setAssinatura] = useState(assinaturaIniciais);
   const [negociacoes, setNegociacoes] = useState(iniciais);
-  const [salvandoId, setSalvandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [etapaSobrevoada, setEtapaSobrevoada] = useState<EtapaFunil | null>(null);
   const [etapaVisivel, setEtapaVisivel] = useState<EtapaFunil>(ETAPAS_FUNIL[0]);
+  const negociacoesRef = useRef(iniciais);
+  const etapasConfirmadasRef = useRef(mapaEtapasConfirmadas(iniciais));
+  const filasRef = useRef(new Map<string, Promise<void>>());
 
   if (assinaturaIniciais !== assinatura) {
     setAssinatura(assinaturaIniciais);
     setNegociacoes(iniciais);
+    negociacoesRef.current = iniciais;
+    etapasConfirmadasRef.current = mapaEtapasConfirmadas(iniciais);
+  } else {
+    negociacoesRef.current = negociacoes;
   }
 
-  async function alterarEtapa(id: string, etapa: EtapaFunil) {
-    const atual = negociacoes.find((negociacao) => negociacao.id === id);
-    if (!atual || atual.etapa === etapa || salvandoId === id) {
+  function aplicarEtapaLocal(id: string, etapa: EtapaFunil, atualizadoEm: string) {
+    const proximas = negociacoesRef.current.map((negociacao) =>
+      negociacao.id === id ? { ...negociacao, etapa, atualizado_em: atualizadoEm } : negociacao,
+    );
+    negociacoesRef.current = proximas;
+    setNegociacoes(proximas);
+  }
+
+  function alterarEtapa(id: string, etapa: EtapaFunil) {
+    const atual = negociacoesRef.current.find((negociacao) => negociacao.id === id);
+    if (!atual || atual.etapa === etapa) {
       return;
     }
 
-    setSalvandoId(id);
     setErro(null);
+    aplicarEtapaLocal(id, etapa, new Date().toISOString());
 
-    try {
-      const resposta = await fetch(`/api/negociacoes/${id}/etapa`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ etapa }),
+    const anterior = filasRef.current.get(id) ?? Promise.resolve();
+    const tarefa = anterior
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          const resposta = await fetch(`/api/negociacoes/${id}/etapa`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ etapa }),
+          });
+          if (!resposta.ok) {
+            const corpo = (await resposta.json()) as { error?: { message?: string } };
+            throw new Error(corpo.error?.message ?? "Não foi possível atualizar a etapa.");
+          }
+          etapasConfirmadasRef.current.set(id, {
+            etapa,
+            atualizado_em: new Date().toISOString(),
+          });
+        } catch (error) {
+          const confirmada = etapasConfirmadasRef.current.get(id);
+          const visivel = negociacoesRef.current.find((negociacao) => negociacao.id === id);
+          if (confirmada && visivel?.etapa === etapa) {
+            aplicarEtapaLocal(id, confirmada.etapa, confirmada.atualizado_em);
+          }
+          setErro(error instanceof Error ? error.message : "Não foi possível atualizar a etapa.");
+        }
       });
-      if (!resposta.ok) {
-        const corpo = (await resposta.json()) as { error?: { message?: string } };
-        throw new Error(corpo.error?.message ?? "Não foi possível atualizar a etapa.");
-      }
 
-      setNegociacoes((atuais) =>
-        atuais.map((negociacao) =>
-          negociacao.id === id
-            ? { ...negociacao, etapa, atualizado_em: new Date().toISOString() }
-            : negociacao,
-        ),
-      );
-    } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível atualizar a etapa.");
-    } finally {
-      setSalvandoId(null);
-    }
+    filasRef.current.set(id, tarefa);
   }
 
   return (
@@ -185,7 +216,7 @@ export function QuadroFunilNegociacoes({
                   setArrastandoId(null);
                   setEtapaSobrevoada(null);
                   if (id) {
-                    void alterarEtapa(id, etapa);
+                    alterarEtapa(id, etapa);
                   }
                 }}
                 className={`min-h-52 rounded-3xl border border-dotted p-3 transition-colors ${
@@ -209,7 +240,7 @@ export function QuadroFunilNegociacoes({
                     return (
                       <li
                         key={item.id}
-                        draggable={salvandoId !== item.id}
+                        draggable
                         onDragStart={(event) => {
                           if (
                             event.target instanceof HTMLElement &&
@@ -307,9 +338,8 @@ export function QuadroFunilNegociacoes({
                           <select
                             aria-label={`Etapa da negociação de ${nomeCliente}`}
                             value={etapa}
-                            disabled={salvandoId === item.id}
                             onChange={(event) =>
-                              void alterarEtapa(item.id, event.target.value as EtapaFunil)
+                              alterarEtapa(item.id, event.target.value as EtapaFunil)
                             }
                             className="min-w-0 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
                           >

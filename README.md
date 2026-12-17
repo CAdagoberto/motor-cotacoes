@@ -37,8 +37,8 @@ A tela `/login` autentica o usuário. Sem sessão, gravar cotação e consultar 
 
 Usuários de teste:
 
-- Vendedor: `vendedor@pancore.test` / `Virelo-8c30522e`
-- Administrador: `administrador@pancore.test` / `Virelo-Admin-9f3a71c2`
+- Vendedor: `vendedor@virelo.test` / `password`
+- Administrador: `administrador@virelo.test` / `password`
 
 O vendedor emite cotações e acompanha o funil. A configuração do catálogo fica restrita ao administrador.
 

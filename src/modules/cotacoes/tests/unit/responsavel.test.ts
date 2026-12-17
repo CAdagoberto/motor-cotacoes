@@ -5,12 +5,12 @@ describe("P03 responsável autenticado", () => {
   it("usa o usuário validado no servidor e ignora o autor enviado no payload", () => {
     const responsavel = resolverResponsavel({
       id: "auth-1",
-      email: "vendedor@pancore.test",
+      email: "vendedor@virelo.test",
     });
 
     expect(responsavel).toEqual({
       id: "auth-1",
-      nome: "vendedor@pancore.test",
+      nome: "vendedor@virelo.test",
     });
   });
 

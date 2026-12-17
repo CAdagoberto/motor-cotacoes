@@ -1417,9 +1417,14 @@ export function FormularioNegociacao({
   }
 
   function alterarMarca(valor: string) {
-    limparResultadoAnterior();
     const opcao = marcasFipe.find((item) => mesmaOpcao(item.name, valor));
-    setMarca(opcao?.name ?? valor);
+    const proximaMarca = opcao?.name ?? valor;
+    if (proximaMarca === marca) {
+      return;
+    }
+
+    limparResultadoAnterior();
+    setMarca(proximaMarca);
     setModelo("");
     setAno("");
     setValor("");
@@ -1433,9 +1438,14 @@ export function FormularioNegociacao({
   }
 
   function alterarModelo(valor: string) {
-    limparResultadoAnterior();
     const opcao = modelosFipe.find((item) => mesmaOpcao(item.name, valor));
-    setModelo(opcao?.name ?? valor);
+    const proximoModelo = opcao?.name ?? valor;
+    if (proximoModelo === modelo) {
+      return;
+    }
+
+    limparResultadoAnterior();
+    setModelo(proximoModelo);
     setAno("");
     setValor("");
     setCarregandoAnos(Boolean(opcao));
@@ -1446,9 +1456,14 @@ export function FormularioNegociacao({
   }
 
   function alterarAno(valor: string) {
-    limparResultadoAnterior();
     const opcao = anosFipe.find((item) => mesmaOpcao(item.name, valor));
-    setAno(opcao?.name ?? valor);
+    const proximoAno = opcao?.name ?? valor;
+    if (proximoAno === ano) {
+      return;
+    }
+
+    limparResultadoAnterior();
+    setAno(proximoAno);
     setValor("");
     setBuscandoValorFipe(Boolean(opcao));
     setErroFipe(null);
@@ -2265,11 +2280,8 @@ export function FormularioNegociacao({
       ) : null}
 
       {!rascunhoCarregando && etapa === "planos" && resultado ? (
-        <section
-          aria-labelledby="resultado-cotacao-titulo"
-          className="rounded-3xl bg-white p-5 shadow-sm sm:p-7"
-        >
-            <header className="flex items-start justify-between gap-4 border-b border-zinc-100 pb-5">
+        <section aria-labelledby="resultado-cotacao-titulo" className="space-y-4">
+            <header className="flex items-start justify-between gap-4 rounded-3xl bg-white p-5 shadow-sm sm:p-7">
               <div>
                 <p className="text-sm font-medium text-[#0b6fd6]">Etapa 2 · Comparação</p>
                 <h2
@@ -2305,14 +2317,14 @@ export function FormularioNegociacao({
             </header>
 
             {reabrindoCotacao ? (
-              <p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
+              <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
                 Escolha um plano para gravar uma nova versão. A cotação original será mantida.
               </p>
             ) : null}
 
             {resultado.status === "ok" ? (
               <>
-                <section className="mt-5 grid gap-4 rounded-2xl bg-zinc-50 p-4 md:grid-cols-[1fr_15rem]">
+                <section className="grid gap-4 rounded-3xl bg-white p-4 shadow-sm md:grid-cols-[1fr_15rem] sm:p-5">
                   <div>
                     <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                       <FontAwesomeIcon icon={faTag} className="text-[#0b6fd6]" aria-hidden="true" />
@@ -2383,7 +2395,7 @@ export function FormularioNegociacao({
                 {ajustesPendentes ? (
                   <p
                     role={adesaoInvalida ? "alert" : "status"}
-                    className={`mt-4 rounded-xl border p-3 text-sm ${
+                    className={`rounded-xl border p-3 text-sm ${
                       adesaoInvalida
                         ? "border-red-200 bg-red-50 text-red-800"
                         : "border-amber-200 bg-amber-50 text-amber-900"
@@ -2398,14 +2410,14 @@ export function FormularioNegociacao({
                 ) : null}
 
                 <div
-                  className={`mt-5 grid gap-4 ${
+                  className={`grid gap-4 ${
                     resultado.dados.planos.length > 1 ? "md:grid-cols-2" : ""
                   }`}
                 >
                   {resultado.dados.planos.map((plano) => (
                     <article
                       key={plano.plano}
-                      className={`rounded-2xl border-2 p-5 transition-shadow ${
+                      className={`rounded-2xl border-2 bg-white p-5 shadow-sm transition-shadow ${
                         planoSelecionado === plano.plano
                           ? "border-[#0b6fd6] ring-4 ring-blue-200 shadow-md"
                           : "border-zinc-200"
@@ -2584,7 +2596,7 @@ export function FormularioNegociacao({
                     </article>
                   ))}
                 </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-zinc-50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
                   <div>
                     <p className="flex items-center gap-2 text-base font-semibold text-zinc-950">
                       <FontAwesomeIcon
@@ -2604,22 +2616,22 @@ export function FormularioNegociacao({
                 </div>
               </>
             ) : resultado.status === "fora_da_tabela" ? (
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
                 <h3 className="font-semibold text-amber-950">Sem planos disponíveis</h3>
                 <p className="mt-2 text-sm text-amber-900">{resultado.mensagem}</p>
               </div>
             ) : (
-              <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5">
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
                 <p className="text-sm text-red-800">{resultado.mensagem}</p>
               </div>
             )}
 
             {erro ? (
-              <p role="alert" className="mt-4 text-sm text-red-700">
+              <p role="alert" className="rounded-2xl bg-white px-4 py-3 text-sm text-red-700 shadow-sm">
                 {erro}
               </p>
             ) : null}
-            <footer className="mt-6 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-between">
+            <footer className="flex flex-col-reverse gap-3 rounded-3xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
                 {!reabrindoCotacao ? (
                   <button

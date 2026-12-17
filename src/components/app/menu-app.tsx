@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBars,
   faClockRotateLeft,
+  faFileLines,
   faGaugeHigh,
   faGear,
   faUsers,
@@ -34,6 +35,7 @@ const MENU_VENDEDOR: { grupo: string; itens: ItemMenu[] }[] = [
     itens: [
       { href: "/negociacoes/funil", label: "Funil", icone: faTableColumns },
       { href: "/negociacoes/nova", label: "Nova negociação", icone: faPlus },
+      { href: "/negociacoes/rascunho", label: "Rascunho", icone: faFileLines },
     ],
   },
   {

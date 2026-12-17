@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatarReais, formatarReaisDigitando, reaisParaCentavos } from "@/lib/format";
 import {
   buscarValorFipe,
@@ -24,6 +25,11 @@ import type {
   CotacaoResult,
   CupomPercentual,
 } from "@/modules/cotacoes/models/types/cotacao";
+import type {
+  DadosNegociacaoRascunho,
+  EtapaNegociacao,
+  NegociacaoRascunho,
+} from "@/modules/negociacoes";
 
 type BaseOpcao = {
   id: string;
@@ -45,6 +51,7 @@ type FormularioNegociacaoProps = {
   bases: BaseOpcao[];
   ufs: string[];
   dataPadrao: string;
+  carregarRascunho?: boolean;
 };
 
 const TIPOS_FIPE: Record<TipoVeiculo, TipoVeiculoFipe> = {
@@ -95,6 +102,101 @@ function percentualParaCupom(cupom: CupomPercentual | null): CupomSelecionado {
   return "";
 }
 
+function payloadDoRascunho(dados: DadosNegociacaoRascunho): PayloadNegociacao {
+  const anoInformado = dados.ano.match(/^\d{4}/)?.[0] ?? dados.ano.trim();
+  const entrada: PayloadNegociacao = {
+    data: dados.data,
+    base: dados.base,
+    uf: dados.uf,
+    tipo: dados.tipo,
+    marca: dados.marca,
+    modelo: dados.modelo,
+    ano_modelo: dados.ano.trim() ? Number(anoInformado) : undefined,
+    valor_fipe_centavos: reaisParaCentavos(dados.valor),
+  };
+  if (dados.planoSelecionado) {
+    entrada.plano = dados.planoSelecionado;
+  }
+
+  const adicionais = Object.fromEntries(
+    Object.entries(dados.adicionaisSelecionados).filter(([, ids]) => ids.length > 0),
+  );
+  if (Object.keys(adicionais).length > 0) {
+    entrada.adicionais = adicionais;
+  }
+
+  const cupomPct = cupomParaPercentual(dados.cupomSelecionado);
+  if (cupomPct !== undefined) {
+    entrada.cupom_pct = cupomPct;
+  }
+
+  const adesoesEmCentavos: Record<string, number> = {};
+  for (const [plano, valorAdesao] of Object.entries(dados.adesoes)) {
+    if (!valorAdesao.trim()) {
+      continue;
+    }
+    const centavos = reaisParaCentavos(valorAdesao);
+    if (centavos !== null) {
+      adesoesEmCentavos[plano] = centavos;
+    }
+  }
+  if (Object.keys(adesoesEmCentavos).length > 0) {
+    entrada.adesoes = adesoesEmCentavos;
+  }
+
+  return entrada;
+}
+
+async function buscarRascunhoNoServidor(): Promise<NegociacaoRascunho | null> {
+  const resposta = await fetch("/api/negociacoes/rascunho");
+  const corpo = (await resposta.json()) as {
+    rascunho?: NegociacaoRascunho | null;
+    error?: { message?: string };
+  };
+  if (!resposta.ok) {
+    throw new Error(corpo.error?.message ?? "Não foi possível carregar o rascunho.");
+  }
+  return corpo.rascunho ?? null;
+}
+
+async function salvarRascunhoNoServidor(
+  dados: DadosNegociacaoRascunho,
+): Promise<NegociacaoRascunho> {
+  const resposta = await fetch("/api/negociacoes/rascunho", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(dados),
+  });
+  const corpo = (await resposta.json()) as {
+    rascunho?: NegociacaoRascunho;
+    error?: { message?: string };
+  };
+  if (!resposta.ok || !corpo.rascunho) {
+    throw new Error(corpo.error?.message ?? "Não foi possível salvar o rascunho.");
+  }
+  return corpo.rascunho;
+}
+
+function enfileirarSalvamentoRascunho(
+  fila: { current: Promise<void> },
+  dados: DadosNegociacaoRascunho,
+): Promise<NegociacaoRascunho> {
+  const operacao = fila.current.then(() => salvarRascunhoNoServidor(dados));
+  fila.current = operacao.then(
+    () => undefined,
+    () => undefined,
+  );
+  return operacao;
+}
+
+async function removerRascunhoDoServidor(): Promise<void> {
+  const resposta = await fetch("/api/negociacoes/rascunho", { method: "DELETE" });
+  if (!resposta.ok) {
+    const corpo = (await resposta.json()) as { error?: { message?: string } };
+    throw new Error(corpo.error?.message ?? "Não foi possível remover o rascunho.");
+  }
+}
+
 function mesmaOpcao(nome: string, valor: string): boolean {
   return nome.trim().toLocaleLowerCase("pt-BR") === valor.trim().toLocaleLowerCase("pt-BR");
 }
@@ -108,10 +210,19 @@ function normalizarBusca(valor: string): string {
 }
 
 function mensagemErroFipe(erro: unknown): string {
-  if (erro instanceof Error && erro.message.includes("HTTP 429")) {
-    return "A FIPE limitou as consultas. Você pode continuar digitando e informar o valor manualmente.";
+  if (!(erro instanceof Error)) {
+    return "Não foi possível consultar a FIPE. Você pode informar o valor manualmente.";
   }
-  return "Não foi possível consultar a FIPE. Você pode continuar digitando e informar o valor manualmente.";
+  if (erro.message.includes("HTTP 429")) {
+    return "A FIPE limitou as consultas. Tente novamente em alguns instantes ou informe o valor manualmente.";
+  }
+  if (erro.message.includes("tempo limite")) {
+    return "A consulta à FIPE demorou demais. Verifique a conexão e tente novamente.";
+  }
+  if (/HTTP 5\d\d/.test(erro.message)) {
+    return "A FIPE está temporariamente indisponível. Tente novamente ou informe o valor manualmente.";
+  }
+  return "Não foi possível conectar à FIPE. Verifique a conexão e tente novamente ou informe o valor manualmente.";
 }
 
 function posicaoCursorReais(formatado: string, significativosAntes: number): number {
@@ -404,7 +515,13 @@ function CampoSelect<T extends string>({
   );
 }
 
-export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegociacaoProps) {
+export function FormularioNegociacao({
+  bases,
+  ufs,
+  dataPadrao,
+  carregarRascunho = false,
+}: FormularioNegociacaoProps) {
+  const router = useRouter();
   const [data, setData] = useState(dataPadrao);
   const [base, setBase] = useState(bases[0]?.id ?? "");
   const [uf, setUf] = useState(ufs[0] ?? "");
@@ -414,12 +531,12 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   const [ano, setAno] = useState("");
   const [valor, setValor] = useState("");
   const valorRef = useRef<HTMLInputElement>(null);
-  const modalRef = useRef<HTMLDialogElement>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<CotacaoResult | null>(null);
   const [registroId, setRegistroId] = useState<string | null>(null);
+  const [numeroRegistro, setNumeroRegistro] = useState<number | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [modalAberto, setModalAberto] = useState(false);
+  const [etapa, setEtapa] = useState<EtapaNegociacao | "conclusao">("dados");
   const [planoSelecionado, setPlanoSelecionado] = useState("");
   const [adicionaisSelecionados, setAdicionaisSelecionados] = useState<Record<string, string[]>>({});
   const [cupomSelecionado, setCupomSelecionado] = useState<CupomSelecionado>("");
@@ -433,9 +550,27 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   const [carregandoModelos, setCarregandoModelos] = useState(false);
   const [carregandoAnos, setCarregandoAnos] = useState(false);
   const [buscandoValorFipe, setBuscandoValorFipe] = useState(false);
+  const [tentativasFipe, setTentativasFipe] = useState({
+    marcas: 0,
+    modelos: 0,
+    anos: 0,
+    valor: 0,
+  });
   const [erroFipe, setErroFipe] = useState<string | null>(null);
+  const [rascunhoId, setRascunhoId] = useState<string | null>(null);
+  const [rascunhoCarregando, setRascunhoCarregando] = useState(carregarRascunho);
+  const [rascunhoEncontrado, setRascunhoEncontrado] = useState(!carregarRascunho);
+  const [rascunhoPronto, setRascunhoPronto] = useState(!carregarRascunho);
+  const [rascunhoStatus, setRascunhoStatus] = useState<
+    "sem_alteracoes" | "salvando" | "salvo" | "erro"
+  >("sem_alteracoes");
+  const [rascunhoAtualizadoEm, setRascunhoAtualizadoEm] = useState<string | null>(null);
+  const [erroRascunho, setErroRascunho] = useState<string | null>(null);
+  const [assinaturaRascunhoSalva, setAssinaturaRascunhoSalva] = useState<string | null>(null);
   const valorEditadoManualmente = useRef(false);
   const requisicaoAjusteId = useRef(0);
+  const dadosRascunhoRef = useRef<DadosNegociacaoRascunho | null>(null);
+  const filaSalvamentoRascunhoRef = useRef<Promise<void>>(Promise.resolve());
 
   const payload = useMemo<PayloadNegociacao>(() => {
     const valorFipe = reaisParaCentavos(valor);
@@ -496,6 +631,64 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     uf,
     valor,
   ]);
+  const dadosRascunho = useMemo<DadosNegociacaoRascunho>(
+    () => ({
+      data,
+      base,
+      uf,
+      tipo,
+      marca,
+      modelo,
+      ano,
+      valor,
+      etapa: etapa === "planos" ? "planos" : "dados",
+      planoSelecionado,
+      adicionaisSelecionados,
+      cupomSelecionado,
+      adesoes,
+    }),
+    [
+      adicionaisSelecionados,
+      adesoes,
+      ano,
+      base,
+      cupomSelecionado,
+      data,
+      etapa,
+      marca,
+      modelo,
+      planoSelecionado,
+      tipo,
+      uf,
+      valor,
+    ],
+  );
+  const rascunhoTemConteudo = Boolean(
+    etapa === "planos" ||
+      marca.trim() ||
+      modelo.trim() ||
+      ano.trim() ||
+      valor.trim() ||
+      data !== dataPadrao ||
+      base !== (bases[0]?.id ?? "") ||
+      uf !== (ufs[0] ?? "") ||
+      tipo !== "carro",
+  );
+  const deveSalvarRascunho = rascunhoTemConteudo || rascunhoId !== null;
+  const temAlteracoesRascunho =
+    etapa !== "conclusao" &&
+    deveSalvarRascunho &&
+    JSON.stringify(dadosRascunho) !== assinaturaRascunhoSalva;
+  const rascunhoStatusAtual =
+    rascunhoStatus === "salvando"
+      ? "salvando"
+      : rascunhoStatus === "erro" && temAlteracoesRascunho
+        ? "erro"
+        : temAlteracoesRascunho
+          ? "alteracoes_pendentes"
+          : deveSalvarRascunho
+            ? "salvo"
+            : "sem_alteracoes";
   const adesaoInvalida = useMemo(
     () =>
       Object.values(adesoes).some(
@@ -518,19 +711,6 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     () => anosFipe.find((opcao) => mesmaOpcao(opcao.name, ano)),
     [ano, anosFipe],
   );
-
-  useEffect(() => {
-    const modal = modalRef.current;
-    if (!modal) {
-      return;
-    }
-
-    if (modalAberto && !modal.open) {
-      modal.showModal();
-    } else if (!modalAberto && modal.open) {
-      modal.close();
-    }
-  }, [modalAberto]);
 
   useEffect(() => {
     let ativo = true;
@@ -556,7 +736,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     return () => {
       ativo = false;
     };
-  }, [tipo]);
+  }, [tentativasFipe.marcas, tipo]);
 
   useEffect(() => {
     let ativo = true;
@@ -588,7 +768,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     return () => {
       ativo = false;
     };
-  }, [marcaSelecionada, tipo]);
+  }, [marcaSelecionada, tentativasFipe.modelos, tipo]);
 
   useEffect(() => {
     let ativo = true;
@@ -620,7 +800,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     return () => {
       ativo = false;
     };
-  }, [marcaSelecionada, modeloSelecionado, tipo]);
+  }, [marcaSelecionada, modeloSelecionado, tentativasFipe.anos, tipo]);
 
   useEffect(() => {
     let ativo = true;
@@ -656,7 +836,118 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     return () => {
       ativo = false;
     };
-  }, [anoSelecionado, marcaSelecionada, modeloSelecionado, tipo]);
+  }, [anoSelecionado, marcaSelecionada, modeloSelecionado, tentativasFipe.valor, tipo]);
+
+  useEffect(() => {
+    if (!carregarRascunho) {
+      return;
+    }
+
+    let ativo = true;
+
+    async function carregarDadosRascunho() {
+      try {
+        const rascunho = await buscarRascunhoNoServidor();
+        if (!ativo) {
+          return;
+        }
+        if (!rascunho) {
+          setRascunhoEncontrado(false);
+          setRascunhoStatus("sem_alteracoes");
+          return;
+        }
+
+        const dados = rascunho.dados;
+        setRascunhoEncontrado(true);
+        setRascunhoId(rascunho.id);
+        setRascunhoAtualizadoEm(rascunho.atualizadoEm);
+        setAssinaturaRascunhoSalva(JSON.stringify(dados));
+        setData(dados.data);
+        setBase(dados.base);
+        setUf(dados.uf);
+        setTipo(dados.tipo);
+        setMarca(dados.marca);
+        setModelo(dados.modelo);
+        setAno(dados.ano);
+        setValor(dados.valor);
+        setPlanoSelecionado(dados.planoSelecionado);
+        setAdicionaisSelecionados(dados.adicionaisSelecionados);
+        setCupomSelecionado(dados.cupomSelecionado);
+        setAdesoes(dados.adesoes);
+        setErroRascunho(null);
+        valorEditadoManualmente.current = Boolean(dados.valor);
+
+        if (dados.etapa === "planos") {
+          const resposta = await fetch("/api/cotacoes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payloadDoRascunho(dados)),
+          });
+          const corpo = (await resposta.json()) as CotacaoResult & {
+            error?: { message?: string };
+          };
+          if (!ativo) {
+            return;
+          }
+          if (!resposta.ok && "error" in corpo && corpo.error?.message) {
+            setErro(corpo.error.message);
+            setEtapa("dados");
+          } else {
+            setResultado(corpo);
+            setEtapa("planos");
+          }
+        } else {
+          setEtapa("dados");
+        }
+
+        setAjustesPendentes(false);
+        setRascunhoStatus("salvo");
+      } catch (erroConsulta: unknown) {
+        if (ativo) {
+          setRascunhoEncontrado(false);
+          setRascunhoStatus("erro");
+          setErroRascunho(
+            erroConsulta instanceof Error
+              ? erroConsulta.message
+              : "Não foi possível recuperar o rascunho.",
+          );
+        }
+      } finally {
+        if (ativo) {
+          setRascunhoCarregando(false);
+          setRascunhoPronto(true);
+        }
+      }
+    }
+
+    void carregarDadosRascunho();
+    return () => {
+      ativo = false;
+    };
+  }, [carregarRascunho]);
+
+  useEffect(() => {
+    dadosRascunhoRef.current = dadosRascunho;
+  }, [dadosRascunho]);
+
+  useEffect(() => {
+    function avisarAlteracoesNaoSalvas(event: BeforeUnloadEvent) {
+      if (
+        !temAlteracoesRascunho &&
+        !(rascunhoStatusAtual === "erro" && deveSalvarRascunho)
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    window.addEventListener("beforeunload", avisarAlteracoesNaoSalvas);
+    return () => {
+      window.removeEventListener("beforeunload", avisarAlteracoesNaoSalvas);
+    };
+  }, [deveSalvarRascunho, rascunhoStatusAtual, temAlteracoesRascunho]);
 
   useEffect(() => {
     if (
@@ -729,8 +1020,8 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     requisicaoAjusteId.current += 1;
     setResultado(null);
     setRegistroId(null);
+    setNumeroRegistro(null);
     setErro(null);
-    setModalAberto(false);
     setPlanoSelecionado("");
     setAdicionaisSelecionados({});
     setCupomSelecionado("");
@@ -837,6 +1128,23 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     valorEditadoManualmente.current = false;
   }
 
+  function tentarNovamenteFipe() {
+    setErroFipe(null);
+    if (marcaSelecionada && modeloSelecionado && anoSelecionado) {
+      setBuscandoValorFipe(true);
+      setTentativasFipe((atual) => ({ ...atual, valor: atual.valor + 1 }));
+    } else if (marcaSelecionada && modeloSelecionado) {
+      setCarregandoAnos(true);
+      setTentativasFipe((atual) => ({ ...atual, anos: atual.anos + 1 }));
+    } else if (marcaSelecionada) {
+      setCarregandoModelos(true);
+      setTentativasFipe((atual) => ({ ...atual, modelos: atual.modelos + 1 }));
+    } else {
+      setCarregandoMarcas(true);
+      setTentativasFipe((atual) => ({ ...atual, marcas: atual.marcas + 1 }));
+    }
+  }
+
   function aoDigitarValor(event: ChangeEvent<HTMLInputElement>) {
     limparResultadoAnterior();
     const bruto = event.target.value;
@@ -858,8 +1166,8 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
 
   async function cotar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    limparResultadoAnterior();
-    setModalAberto(false);
+    setErro(null);
+    setResultado(null);
 
     if (!base) {
       setErro("Selecione uma base.");
@@ -908,7 +1216,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
         setCupomSelecionado(percentualParaCupom(corpo.dados.cupom_pct));
       }
       setAjustesPendentes(false);
-      setModalAberto(true);
+      setEtapa("planos");
     } catch {
       setErro("Não foi possível cotar agora.");
     } finally {
@@ -930,6 +1238,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
       return;
     }
 
+    const removerRascunhoSalvo = rascunhoId !== null;
     setEnviando(true);
     setErro(null);
     try {
@@ -950,7 +1259,26 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
         return;
       }
       setRegistroId(corpo.registro.id);
+      setNumeroRegistro(corpo.registro.numero);
       limparFormularioParaNovaCotacao();
+      try {
+        await filaSalvamentoRascunhoRef.current;
+        if (removerRascunhoSalvo) {
+          await removerRascunhoDoServidor();
+        }
+        setRascunhoId(null);
+        setRascunhoAtualizadoEm(null);
+        setRascunhoStatus("sem_alteracoes");
+        setErroRascunho(null);
+      } catch (erroRemocao: unknown) {
+        setRascunhoStatus("erro");
+        setErroRascunho(
+          erroRemocao instanceof Error
+            ? `Cotação salva, mas o rascunho não foi removido: ${erroRemocao.message}`
+            : "Cotação salva, mas não foi possível remover o rascunho.",
+        );
+      }
+      setEtapa("conclusao");
     } catch {
       setErro("A cotação não foi gravada.");
     } finally {
@@ -958,9 +1286,156 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     }
   }
 
+  async function salvarRascunhoManualmente() {
+    if (!rascunhoPronto || !deveSalvarRascunho || etapa === "conclusao") {
+      return;
+    }
+
+    const dadosSalvos = dadosRascunho;
+    const assinaturaSalva = JSON.stringify(dadosSalvos);
+    setRascunhoStatus("salvando");
+    setErroRascunho(null);
+    try {
+      const rascunho = await enfileirarSalvamentoRascunho(
+        filaSalvamentoRascunhoRef,
+        dadosSalvos,
+      );
+      setAssinaturaRascunhoSalva(assinaturaSalva);
+      setRascunhoId(rascunho.id);
+      setRascunhoAtualizadoEm(rascunho.atualizadoEm);
+      setRascunhoStatus("salvo");
+    } catch (erroSalvamento: unknown) {
+      setRascunhoStatus("erro");
+      setErroRascunho(
+        erroSalvamento instanceof Error
+          ? erroSalvamento.message
+          : "Não foi possível salvar o rascunho.",
+      );
+    }
+  }
+
+  function voltarAoFunil() {
+    const naoSalvo = temAlteracoesRascunho;
+    if (
+      naoSalvo &&
+      !window.confirm("Há alterações não salvas. Deseja sair sem salvar o rascunho?")
+    ) {
+      return;
+    }
+    router.push("/negociacoes/funil");
+  }
+
+  function iniciarNovaNegociacao() {
+    limparFormularioParaNovaCotacao();
+    setResultado(null);
+    setRegistroId(null);
+    setNumeroRegistro(null);
+    setPlanoSelecionado("");
+    setAdicionaisSelecionados({});
+    setCupomSelecionado("");
+    setAdesoes({});
+    setAjustesPendentes(false);
+    setEtapa("dados");
+    setRascunhoId(null);
+    setRascunhoAtualizadoEm(null);
+    setRascunhoStatus("sem_alteracoes");
+    setAssinaturaRascunhoSalva(null);
+    setErroRascunho(null);
+    setErro(null);
+  }
+
+  if (carregarRascunho && !rascunhoCarregando && !rascunhoEncontrado) {
+    return (
+      <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <h2 className="text-xl font-semibold text-zinc-950">
+          {erroRascunho ? "Rascunho indisponível" : "Nenhum rascunho salvo"}
+        </h2>
+        <p
+          role={erroRascunho ? "alert" : undefined}
+          className={`mt-2 text-sm ${
+            erroRascunho ? "text-amber-900" : "text-zinc-600"
+          }`}
+        >
+          {erroRascunho ??
+            "Não há uma negociação em andamento para retomar. Você pode iniciar uma nova negociação."}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/negociacoes/funil"
+            className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
+          >
+            Voltar ao funil
+          </Link>
+          <Link
+            href="/negociacoes/nova"
+            className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+          >
+            Iniciar nova negociação
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  const etapasDoFluxo = [
+    { id: "dados", titulo: "Dados do veículo", descricao: "Identificação e FIPE" },
+    { id: "planos", titulo: "Comparar planos", descricao: "Escolhas e valores" },
+    { id: "conclusao", titulo: "Concluir", descricao: "Cotação registrada" },
+  ] as const;
+  const indiceEtapaAtual = etapasDoFluxo.findIndex((item) => item.id === etapa);
+
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <form onSubmit={cotar} className="space-y-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
+      <nav aria-label="Etapas da negociação">
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {etapasDoFluxo.map((item, indice) => {
+            const atual = item.id === etapa;
+            const concluida = indice < indiceEtapaAtual;
+            return (
+              <li
+                key={item.id}
+                aria-current={atual ? "step" : undefined}
+                className={`flex items-center gap-3 rounded-2xl border p-3 ${
+                  atual
+                    ? "border-[#0b6fd6] bg-blue-50"
+                    : concluida
+                      ? "border-blue-100 bg-white"
+                      : "border-zinc-200 bg-white"
+                }`}
+              >
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    atual || concluida
+                      ? "bg-[#0b6fd6] text-white"
+                      : "bg-zinc-100 text-zinc-500"
+                  }`}
+                >
+                  {concluida ? "✓" : indice + 1}
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-zinc-900">
+                    {item.titulo}
+                  </span>
+                  <span className="block text-xs text-zinc-600">{item.descricao}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      {rascunhoCarregando ? (
+        <div
+          role="status"
+          className="rounded-3xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600 shadow-sm"
+        >
+          Recuperando seu rascunho...
+        </div>
+      ) : null}
+
+      {!rascunhoCarregando && etapa === "dados" ? (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.8fr)]">
+          <form onSubmit={cotar} className="space-y-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
         <fieldset className="min-w-0 space-y-4">
           <legend className="text-lg font-semibold text-zinc-950">Dados da cotação</legend>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -1102,44 +1577,129 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
               ) : null}
             </label>
             {erroFipe ? (
-              <p className="text-sm font-normal text-amber-700 sm:col-span-2">{erroFipe}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+                <p role="alert" className="text-sm font-normal text-amber-700">
+                  {erroFipe}
+                </p>
+                <button
+                  type="button"
+                  onClick={tentarNovamenteFipe}
+                  className="rounded-lg border border-amber-300 px-3 py-1.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-50"
+                >
+                  Tentar novamente
+                </button>
+              </div>
             ) : null}
           </div>
         </fieldset>
         {erro ? <p className="text-sm text-red-700">{erro}</p> : null}
-        <button
-          type="submit"
-          disabled={enviando}
-          className="w-full rounded-xl bg-[#0b6fd6] px-4 py-3 text-base font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
-        >
-          {enviando ? "Cotando..." : "Cotar planos"}
-        </button>
-      </form>
-      {resultado && !modalAberto ? (
-        <button
-          type="button"
-          onClick={() => setModalAberto(true)}
-          className="mt-3 w-full rounded-xl border border-[#0b6fd6] px-4 py-3 text-sm font-semibold text-[#0b6fd6] transition hover:bg-blue-50"
-        >
-          {resultado.status === "ok" ? "Ver planos" : "Ver resultado"}
-        </button>
+            <div className="flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-between">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={voltarAoFunil}
+                  disabled={enviando || rascunhoStatusAtual === "salvando"}
+                  className="rounded-xl border border-zinc-200 px-4 py-3 text-base font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Voltar ao funil
+                </button>
+                <button
+                  type="button"
+                  onClick={salvarRascunhoManualmente}
+                  disabled={
+                    enviando ||
+                    !rascunhoPronto ||
+                    !deveSalvarRascunho ||
+                    rascunhoStatusAtual === "salvando" ||
+                    rascunhoStatusAtual === "salvo"
+                  }
+                  className="rounded-xl border border-[#0b6fd6] px-4 py-3 text-base font-semibold text-[#0b6fd6] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {rascunhoStatusAtual === "salvando"
+                    ? "Salvando..."
+                    : rascunhoStatusAtual === "salvo"
+                      ? "Rascunho salvo"
+                      : "Salvar rascunho"}
+                </button>
+              </div>
+              <button
+                type="submit"
+                disabled={enviando}
+                className="rounded-xl bg-[#0b6fd6] px-5 py-3 text-base font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {enviando ? "Cotando..." : "Buscar e comparar planos"}
+              </button>
+            </div>
+          </form>
+
+          <aside className="space-y-4">
+            <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+              <p className="text-sm font-semibold uppercase tracking-wide text-[#12324a]">
+                Resumo do veículo
+              </p>
+              <h2 className="mt-3 text-xl font-bold text-zinc-950">
+                {marca || "Marca não informada"}
+              </h2>
+              <p className="mt-1 text-base text-zinc-700">
+                {modelo || "Modelo não informado"}
+                {ano ? ` · ${ano}` : ""}
+              </p>
+              <dl className="mt-5 space-y-3 border-t border-zinc-100 pt-4 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-zinc-500">Valor FIPE</dt>
+                  <dd className="font-semibold text-[#12324a]">{valor || "Aguardando valor"}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-zinc-500">Tipo</dt>
+                  <dd className="font-medium text-zinc-800">
+                    {TIPOS_VEICULO.find((opcao) => opcao.value === tipo)?.label ?? tipo}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-zinc-500">Estado</dt>
+                  <dd className="font-medium text-zinc-800">{uf || "Não informado"}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-zinc-500">Base</dt>
+                  <dd className="text-right font-medium text-zinc-800">
+                    {bases.find((opcao) => opcao.id === base)?.nome ?? "Não informada"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5">
+              <h2 className="text-base font-semibold text-[#12324a]">Salvar rascunho</h2>
+              <p className="mt-1 text-sm text-zinc-700">
+                {rascunhoStatusAtual === "salvando"
+                  ? "Salvando o rascunho..."
+                  : rascunhoStatusAtual === "salvo"
+                    ? "Este rascunho está salvo e poderá ser retomado pelo funil."
+                    : rascunhoStatusAtual === "alteracoes_pendentes"
+                      ? "Há alterações não salvas. Use o botão para guardar seu rascunho."
+                      : rascunhoStatusAtual === "erro"
+                        ? "Não foi possível salvar o rascunho."
+                        : "As alterações só são guardadas quando você clicar em Salvar rascunho."}
+              </p>
+              {rascunhoAtualizadoEm ? (
+                <p className="mt-2 text-xs text-zinc-600">
+                  Último salvamento:{" "}
+                  {new Date(rascunhoAtualizadoEm).toLocaleString("pt-BR")}
+                </p>
+              ) : null}
+            </section>
+          </aside>
+        </div>
       ) : null}
-      <dialog
-        ref={modalRef}
-        aria-labelledby="resultado-cotacao-titulo"
-        onClose={() => setModalAberto(false)}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            setModalAberto(false);
-          }
-        }}
-        className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-zinc-950/60"
-      >
-        {resultado ? (
-          <div className="p-5 sm:p-7">
+
+      {!rascunhoCarregando && etapa === "planos" && resultado ? (
+        <section
+          aria-labelledby="resultado-cotacao-titulo"
+          className="rounded-3xl bg-white p-5 shadow-sm sm:p-7"
+        >
             <header className="flex items-start justify-between gap-4 border-b border-zinc-100 pb-5">
               <div>
-                <p className="text-sm font-medium text-[#0b6fd6]">Resultado da cotação</p>
+                <p className="text-sm font-medium text-[#0b6fd6]">Etapa 2 · Comparação</p>
                 <h2
                   id="resultado-cotacao-titulo"
                   className="mt-1 text-2xl font-semibold text-zinc-950"
@@ -1158,20 +1718,10 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
               </div>
               <button
                 type="button"
-                aria-label="Fechar resultado da cotação"
-                onClick={() => setModalAberto(false)}
-                className="rounded-full border border-zinc-200 p-2 text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-900"
+                onClick={() => setEtapa("dados")}
+                className="shrink-0 rounded-xl border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
               >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  className="h-5 w-5"
-                >
-                  <path d="m5 5 10 10M15 5 5 15" />
-                </svg>
+                Voltar aos dados
               </button>
             </header>
 
@@ -1433,32 +1983,53 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 {erro}
               </p>
             ) : null}
-            {registroId ? (
-              <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">
-                Cotação gravada com sucesso.
-              </p>
-            ) : null}
-
-            <footer className="mt-6 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setModalAberto(false)}
-                className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
-              >
-                Fechar
-              </button>
-              {registroId ? (
-                <Link
-                  href={`/cotacoes/${registroId}`}
-                  className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
+            <footer className="mt-6 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-between">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setEtapa("dados")}
+                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
                 >
-                  Abrir cotação
-                </Link>
-              ) : resultado.status !== "erro" ? (
+                  Voltar aos dados
+                </button>
+                <button
+                  type="button"
+                  onClick={voltarAoFunil}
+                  disabled={enviando || rascunhoStatusAtual === "salvando"}
+                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Voltar ao funil
+                </button>
+                <button
+                  type="button"
+                  onClick={salvarRascunhoManualmente}
+                  disabled={
+                    enviando ||
+                    !rascunhoPronto ||
+                    !deveSalvarRascunho ||
+                    rascunhoStatusAtual === "salvando" ||
+                    rascunhoStatusAtual === "salvo"
+                  }
+                  className="rounded-xl border border-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-[#0b6fd6] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {rascunhoStatusAtual === "salvando"
+                    ? "Salvando..."
+                    : rascunhoStatusAtual === "salvo"
+                      ? "Rascunho salvo"
+                      : "Salvar rascunho"}
+                </button>
+              </div>
+              {resultado.status !== "erro" ? (
                 <button
                   type="button"
                   onClick={confirmar}
-                  disabled={enviando || recalculando || ajustesPendentes || adesaoInvalida}
+                  disabled={
+                    enviando ||
+                    recalculando ||
+                    ajustesPendentes ||
+                    adesaoInvalida ||
+                    rascunhoStatusAtual === "salvando"
+                  }
                   className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {enviando
@@ -1469,9 +2040,68 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 </button>
               ) : null}
             </footer>
+        </section>
+      ) : null}
+
+      {!rascunhoCarregando && etapa === "planos" && !resultado ? (
+        <section className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
+          <p role="alert" className="text-sm text-amber-900">
+            Não há uma comparação carregada para este rascunho. Volte aos dados para buscar os planos novamente.
+          </p>
+          <button
+            type="button"
+            onClick={() => setEtapa("dados")}
+            className="mt-4 rounded-xl border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100"
+          >
+            Voltar aos dados
+          </button>
+        </section>
+      ) : null}
+
+      {!rascunhoCarregando && etapa === "conclusao" && registroId ? (
+        <section className="mx-auto w-full max-w-3xl rounded-3xl border border-green-200 bg-white p-6 text-center shadow-sm sm:p-10">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-2xl font-bold text-green-800">
+            ✓
+          </span>
+          <p className="mt-5 text-sm font-semibold uppercase tracking-wide text-green-800">
+            Negociação concluída
+          </p>
+          <h2 className="mt-2 text-2xl font-bold text-zinc-950">
+            Cotação{numeroRegistro ? ` #${numeroRegistro}` : ""} registrada
+          </h2>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-zinc-600">
+            A cotação foi salva com os dados e valores selecionados. Você pode consultar os detalhes
+            ou iniciar uma nova negociação.
+          </p>
+          {erroRascunho ? (
+            <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm text-amber-900">
+              {erroRascunho}
+            </p>
+          ) : null}
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link
+              href={`/cotacoes/${registroId}`}
+              className="rounded-xl bg-[#0b6fd6] px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
+            >
+              Abrir cotação
+            </Link>
+            <button
+              type="button"
+              onClick={iniciarNovaNegociacao}
+              disabled={enviando}
+              className="rounded-xl border border-zinc-200 px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Nova negociação
+            </button>
           </div>
-        ) : null}
-      </dialog>
+        </section>
+      ) : null}
+
+      {!rascunhoCarregando && erroRascunho && etapa !== "conclusao" ? (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          {erroRascunho}
+        </p>
+      ) : null}
     </div>
   );
 }

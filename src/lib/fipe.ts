@@ -10,6 +10,7 @@ type ValorFipe = {
 };
 
 const API_FIPE = "https://fipe.parallelum.com.br/api/v2";
+const TEMPO_LIMITE_FIPE_MS = 10_000;
 const respostasFipe = new Map<string, Promise<unknown>>();
 
 function isOpcaoFipe(valor: unknown): valor is OpcaoFipe {
@@ -38,7 +39,9 @@ function consultarFipe(caminho: string): Promise<unknown> {
     return respostaEmCache;
   }
 
-  const resposta = fetch(`${API_FIPE}${caminho}`)
+  const controlador = new AbortController();
+  const temporizador = setTimeout(() => controlador.abort(), TEMPO_LIMITE_FIPE_MS);
+  const resposta = fetch(`${API_FIPE}${caminho}`, { signal: controlador.signal })
     .then(async (resultado) => {
       if (!resultado.ok) {
         throw new Error(`Consulta FIPE falhou (HTTP ${resultado.status}).`);
@@ -47,8 +50,15 @@ function consultarFipe(caminho: string): Promise<unknown> {
     })
     .catch((erro: unknown) => {
       respostasFipe.delete(caminho);
+      if (controlador.signal.aborted) {
+        throw new Error(
+          "A consulta à FIPE excedeu o tempo limite. Verifique sua conexão e tente novamente.",
+          { cause: erro },
+        );
+      }
       throw erro;
-    });
+    })
+    .finally(() => clearTimeout(temporizador));
 
   respostasFipe.set(caminho, resposta);
   return resposta;

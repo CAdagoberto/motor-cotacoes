@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { formatarDataHora } from "@/lib/format";
+import { CartaoRascunhoNegociacao } from "@/components/app/cartao-rascunho-negociacao";
 import { obterUsuarioAutenticado } from "@/modules/auth";
 import { criarCotacaoHistoryController } from "@/modules/cotacoes/services/cotacao.factory";
 
@@ -22,6 +23,7 @@ export default function FunilPage() {
           Nova negociação
         </Link>
       </div>
+      <CartaoRascunhoNegociacao />
       <Suspense fallback={<CarregandoFunil />}>
         <ConteudoFunil />
       </Suspense>

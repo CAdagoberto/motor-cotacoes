@@ -3,6 +3,7 @@ import { buscarValorFipe, listarMarcasFipe, listarModelosFipe } from "./fipe";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("consultas à API FIPE", () => {
@@ -20,6 +21,7 @@ describe("consultas à API FIPE", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://fipe.parallelum.com.br/api/v2/cars/brands/56/models",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
@@ -34,6 +36,7 @@ describe("consultas à API FIPE", () => {
     expect(resultado.price).toBe("R$ 18.693,00");
     expect(fetchMock).toHaveBeenCalledWith(
       "https://fipe.parallelum.com.br/api/v2/cars/brands/56/models/2204/years/1995-1",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
@@ -48,6 +51,34 @@ describe("consultas à API FIPE", () => {
 
     await expect(listarMarcasFipe("trucks")).rejects.toThrow("HTTP 429");
     await expect(listarMarcasFipe("trucks")).resolves.toEqual([{ code: "1", name: "Acura" }]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("encerra consultas travadas e permite tentar novamente", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementationOnce(
+        (_input, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              reject(new DOMException("A consulta foi cancelada.", "AbortError"));
+            });
+          }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([{ code: "2", name: "Honda" }]), { status: 200 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const consultaTravada = listarMarcasFipe("motorcycles");
+    const falhaEsperada = expect(consultaTravada).rejects.toThrow("tempo limite");
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    await falhaEsperada;
+    await expect(listarMarcasFipe("motorcycles")).resolves.toEqual([
+      { code: "2", name: "Honda" },
+    ]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

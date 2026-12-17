@@ -1,5 +1,7 @@
-/**
- * Módulo de negociações.
- * Controllers, services, repositories e domínio serão preenchidos nas próximas tarefas.
- */
-export {};
+export { NegociacaoRascunhoService } from "./services/negociacao-rascunho.service";
+export {
+  parseNegociacaoRascunho,
+  type DadosNegociacaoRascunho,
+  type EtapaNegociacao,
+  type NegociacaoRascunho,
+} from "./models/negociacao-rascunho";

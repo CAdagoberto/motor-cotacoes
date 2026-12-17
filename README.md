@@ -1,8 +1,99 @@
-# Motor de Cotações — Virelo Seguros
+# Virelo Seguros — Motor de Cotações
 
-Sistema fictício de cotação de proteção veicular da Virelo Seguros. O núcleo calcula a cotação; a persistência grava um snapshot imutável e o histórico consulta esse retrato sem recalcular o motor.
+A Virelo Seguros é uma associação de proteção veicular. O sistema apoia o trabalho comercial do vendedor: registrar o cliente e o veículo, cotar os planos, gravar a negociação e enviar ao cliente uma proposta com a marca da empresa.
 
-## Como rodar
+O app publicado está em [https://motor-cotacoes-vert.vercel.app](https://motor-cotacoes-vert.vercel.app).
+
+O passo a passo das telas está no [manual de cotação](MANUAL.md).
+
+## Escopo
+
+O fluxo cobre a venda do início ao acompanhamento:
+
+1. O vendedor informa o cliente e o veículo.
+2. O sistema compara os planos disponíveis, com mensalidade, adesão, participação e serviços.
+3. O vendedor escolhe o plano, os adicionais, o cupom e, se quiser, outra adesão.
+4. A cotação recebe um número e fica gravada como retrato. Uma mudança posterior na tabela preserva esse retrato.
+5. Quando há plano escolhido, o sistema gera um link para o cliente.
+6. A negociação entra no funil e pode mudar de etapa: Novo lead, Cotação, Em negociação, Venda ou Perdida.
+
+Veículo fora da tabela também fica registrado, com o motivo, para o comercial acompanhar.
+
+O vendedor usa o início, o funil, a nova simulação, os rascunhos e o histórico de propostas. O administrador faz o mesmo e também cuida da configuração: regionais, bases, serviços, adicionais, planos, tabelas de preço e usuários.
+
+## URL própria para cotar
+
+Para abrir a simulação direto, use:
+
+**[https://motor-cotacoes-vert.vercel.app/negociacao](https://motor-cotacoes-vert.vercel.app/negociacao)**
+
+Esse endereço facilita o uso no dia a dia. Com a sessão ativa, ele abre a nova simulação na hora. Quem ainda precisa se identificar informa e-mail e senha e, depois da entrada, chega à mesma tela.
+
+O login em `/login` leva ao Início.
+
+## Rotas
+
+| Rota | Quem acessa | Para que serve |
+| --- | --- | --- |
+| `/login` | público | identificação do usuário |
+| `/negociacao` | vendedor ou administrador | atalho da nova simulação |
+| `/` | autenticado | resumo do dia e atalho para cotar |
+| `/negociacoes/nova` | autenticado | nova simulação |
+| `/negociacoes/funil` | autenticado | funil das negociações |
+| `/negociacoes/rascunho` | autenticado | rascunhos salvos |
+| `/cotacoes` | autenticado | histórico e propostas |
+| `/cotacoes/numero/{número}` | autenticado | detalhe da cotação gravada |
+| `/configuracao/regionais` | administrador | configuração do catálogo, começando pelas regionais |
+| `/proposta/{código}/{token}` | cliente, pelo link enviado | proposta pública |
+
+A proposta pública usa o endereço publicado, neste formato:
+
+`https://motor-cotacoes-vert.vercel.app/proposta/{código}/{token}`
+
+O cliente abre esse link no celular ou no computador e vê o plano escolhido, os valores gravados e a validade. Cotações gravadas com plano escolhido geram esse link. Na tela da cotação, **Copiar link público** copia o endereço completo.
+
+## Funcionalidades adicionais
+
+Além do fluxo principal, o sistema ajuda o vendedor a continuar o atendimento sem recomeçar o preenchimento.
+
+- **Rascunhos.** Durante a simulação, **Salvar rascunho** guarda o cliente, o veículo e, se a comparação já tiver começado, o plano em escolha. Em **Rascunhos**, o vendedor retoma de onde parou ou remove o que não precisa mais. No funil, o cartão com rascunho mostra o selo correspondente e o atalho para continuar.
+- **Busca de cliente.** Quem já foi atendido pode ser encontrado por nome, celular ou e-mail e reaproveitado na nova simulação.
+- **FIPE.** Marca, modelo e ano podem ser digitados ou escolhidos na lista. O valor FIPE vem da consulta e também pode ser informado à mão quando a busca não responde.
+- **Zero km.** Quando o ano da FIPE aparece como Zero km, a cotação usa o ano da data comercial e a tela avisa esse ano antes de comparar os planos.
+- **Celular com máscara.** O telefone é preenchido no formato `(11) 99999-9999`.
+- **Resumo do veículo.** Enquanto o formulário é preenchido, o resumo ao lado acompanha marca, modelo, valor FIPE, estado e base.
+- **Funil.** Cada cartão muda de etapa pelo seletor. No computador, o cartão também pode ser arrastado.
+- **Painel e filtros.** O Início mostra o resumo do dia e as últimas cotações, com filtro por região, marca e status. O histórico usa os mesmos recortes.
+- **Proposta para o cliente.** Além do link, a tela interna oferece impressão ou PDF, e a proposta pública tem o botão **Baixar PDF**.
+
+## Propostas futuras
+
+Estas evoluções melhoram o fluxo comercial depois da cotação, com menos passo manual entre a proposta, o pagamento e o fechamento da venda.
+
+- **Notificação via WhatsApp.** Enviar ao cliente o link da proposta e os avisos de validade direto no celular informado na negociação.
+- **Endpoint para concluir a negociação.** Uma rota própria para marcar a venda ou o encerramento, com o resultado da negociação gravado de forma explícita.
+- **Atualização automática do funil.** A alteração das cotas no funil passa a acontecer sozinha quando a negociação avança, é paga ou é concluída.
+- **Gerenciamento de usuários.** Ampliar a tela de acessos para cadastrar, editar o perfil e desativar vendedores e administradores.
+- **Gateway de pagamento.** Cobrar a adesão no fechamento, confirmar o pagamento e seguir a negociação até a etapa de venda.
+
+## Segurança e autenticação
+
+As telas internas pedem identificação. Quem ainda não entrou é levado ao login e, depois da entrada, volta ao destino pedido.
+
+Cada perfil tem um alcance próprio. O vendedor e o administrador cotam, consultam o histórico das cotações que gravaram e acompanham o funil. A configuração fica com o administrador. O vendedor que abre uma rota de configuração volta ao Início.
+
+A proposta é o documento enviado ao cliente. Ela abre pelo link, com código e token. O token faz parte do endereço e autoriza a abertura da proposta. O código combina a data da gravação com o número da cotação.
+
+As chaves do banco ficam no servidor, nas variáveis de ambiente. O acesso ao catálogo e às cotações passa pela sessão do usuário.
+
+## Acessos de teste
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Vendedor | `vendedor@virelo.test` | `password` |
+| Administrador | `administrador@virelo.test` | `password` |
+
+## Como abrir o projeto
 
 ```bash
 npm install
@@ -11,66 +102,10 @@ npm run dev
 
 A aplicação sobe em [http://localhost:3000](http://localhost:3000).
 
-## Variáveis de ambiente
+Copie `.env.example` para `.env` e preencha as variáveis do servidor. O arquivo de exemplo indica o que cada uma faz.
 
-Copie `.env.example` para `.env`. O app, no local e na Vercel, lê só estes nomes, todos no servidor:
-
-- `SUPABASE_URL`
-- `SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SECRET_KEY`
-
-Na Vercel, cadastre as três em **Settings → Environment Variables**, no ambiente **Production**, sem o prefixo `NEXT_PUBLIC_`. As três podem ficar como **Sensitive**. Depois disso, faça um **Redeploy**.
-
-`DIRECT_URL` e `DATABASE_URL` servem apenas aos scripts de schema e carga nesta máquina. O site publicado não as usa.
-
-## Banco
-
-```bash
-npm run db:apply-schema
-npm run db:seed
-npm run db:validate
-```
-
-## Testes
+Para conferir o cálculo:
 
 ```bash
 npm test
 ```
-
-Os casos oficiais P01 a P10 usam o `dados.json`. Os testes de integração com o Supabase rodam quando as variáveis de ambiente estão disponíveis.
-
-## Acesso
-
-A tela `/login` autentica o usuário. Sem sessão, gravar cotação e consultar histórico retornam 401.
-
-A URL alternativa `/negociacao` abre a simulação direto. Sem sessão, ela pede e-mail e senha e, depois da identificação, leva à nova simulação.
-
-Usuários de teste:
-
-- Vendedor: `vendedor@virelo.test` / `password`
-- Administrador: `administrador@virelo.test` / `password`
-
-O vendedor emite cotações e acompanha o funil. A configuração do catálogo fica restrita ao administrador.
-
-## API
-
-- `POST /api/auth/login` inicia a sessão.
-- `POST /api/auth/logout` encerra a sessão.
-- `GET /api/auth/session` devolve o usuário autenticado.
-- `GET /api/clientes?q=...` busca clientes do usuário por nome, celular ou e-mail.
-- `POST /api/negociacoes` cria um lead; `PATCH /api/negociacoes/[id]` atualiza um lead ainda sem cotação.
-- `PATCH /api/negociacoes/[id]/etapa` move uma negociação entre Novo lead, Cotação, Em negociação, Venda e Perdida.
-- `POST /api/cotacoes` calcula a cotação em memória.
-- `POST /api/cotacoes/confirmar` calcula e grava o snapshot, vinculando-o a `cliente_id` e `negociacao_id`. Exige usuário autenticado. Aceita `Idempotency-Key` ou `chave_idempotencia`.
-- `GET /api/cotacoes` lista o histórico do usuário autenticado. Filtros: `status`, `motivo`, `de`, `ate`, `data_inicial`, `data_final`, `pagina`, `limite`.
-- `GET /api/cotacoes/[id]` consulta pelo identificador, somente se a cotação pertencer ao usuário.
-- `GET /api/cotacoes/numero/[numero]` consulta pelo número sequencial, com a mesma restrição.
-- `/proposta/{AAAAMMDD-NNNNNN}/{token}` exibe publicamente, sem login, o snapshot imutável do plano escolhido pelo vendedor. O código combina a data local de criação com o número; o token assinado impede acesso por tentativa de números sequenciais. Cotações sem plano escolhido não geram link público. O endpoint de confirmação devolve `link_publico` quando há plano selecionado. Na tela, o link para copiar usa o endereço publicado `https://motor-cotacoes-vert.vercel.app/proposta/{AAAAMMDD-NNNNNN}/{token}`.
-
-Se a gravação falhar, a API informa que a cotação não foi persistida.
-
-O contrato de cálculo segue o playbook: `data`, `base`, `uf`, `tipo`, `marca`, `modelo`, `placa`, `ano_modelo`, `valor_fipe_centavos`, `plano`, `adicionais`, `adesoes` e `cupom_pct`. A placa e o ano-modelo são obrigatórios ao criar/confirmar uma negociação; cálculos isolados continuam aceitando entradas antigas sem esses campos.
-
-A consulta do histórico lê o snapshot gravado e não executa o motor de novo.
-
-Para habilitar cadastro de clientes e etapas persistidas, aplique também `supabase/migrations/202612160007_clientes_funil.sql`. Para salvar a configuração editável, aplique `supabase/migrations/202612170001_configuracao_editavel.sql`.

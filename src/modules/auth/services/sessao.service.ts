@@ -15,7 +15,7 @@ export async function obterUsuarioAutenticado(): Promise<UsuarioAutenticado> {
   return {
     id: data.user.id,
     email: data.user.email,
-    perfil: resolverPerfil(),
+    perfil: resolverPerfil(data.user.app_metadata?.perfil ?? data.user.app_metadata?.role),
   };
 }
 

@@ -341,6 +341,6 @@ export async function listarUsuarios(): Promise<UsuarioLeitura[]> {
   return data.users.map((usuario) => ({
     id: usuario.id,
     email: usuario.email ?? usuario.id,
-    perfil: resolverPerfil(),
+    perfil: resolverPerfil(usuario.app_metadata?.perfil ?? usuario.app_metadata?.role),
   }));
 }

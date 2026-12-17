@@ -33,7 +33,14 @@ Os casos oficiais P01 a P10 usam o `dados.json`. Os testes de integração com o
 
 ## Acesso
 
-A tela `/login` autentica o vendedor. Sem sessão, gravar cotação e consultar histórico retornam 401.
+A tela `/login` autentica o usuário. Sem sessão, gravar cotação e consultar histórico retornam 401.
+
+Usuários de teste:
+
+- Vendedor: `vendedor@pancore.test` / `Virelo-8c30522e`
+- Administrador: `administrador@pancore.test` / `Virelo-Admin-9f3a71c2`
+
+O vendedor emite cotações e acompanha o funil. A configuração do catálogo fica restrita ao administrador.
 
 ## API
 
@@ -56,4 +63,4 @@ O contrato de cálculo segue o playbook: `data`, `base`, `uf`, `tipo`, `marca`, 
 
 A consulta do histórico lê o snapshot gravado e não executa o motor de novo.
 
-Para habilitar cadastro de clientes e etapas persistidas, aplique também `supabase/migrations/202612160007_clientes_funil.sql`.
+Para habilitar cadastro de clientes e etapas persistidas, aplique também `supabase/migrations/202612160007_clientes_funil.sql`. Para salvar a configuração editável, aplique `supabase/migrations/202612170001_configuracao_editavel.sql`.

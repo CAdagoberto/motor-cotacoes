@@ -52,10 +52,10 @@ export async function updateSession(request: NextRequest): Promise<SessaoProxy> 
     return { response: supabaseResponse, autenticado: false, perfil: "vendedor" };
   }
 
-  await supabase.auth.getUser();
+  const { data: usuario } = await supabase.auth.getUser();
   return {
     response: supabaseResponse,
     autenticado: true,
-    perfil: resolverPerfil(),
+    perfil: resolverPerfil(usuario.user?.app_metadata?.perfil ?? usuario.user?.app_metadata?.role),
   };
 }

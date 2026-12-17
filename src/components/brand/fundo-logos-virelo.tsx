@@ -22,9 +22,12 @@ const MARCAS_DE_FUNDO = [
 
 const MARCAS_DE_FUNDO_MOBILE = [
   { id: "m1", top: "-8%", left: "-22%", width: 180, rotate: -24, opacity: 0.1 },
-  { id: "m2", top: "12%", left: "62%", width: 150, rotate: 18, opacity: 0.08 },
-  { id: "m3", top: "72%", left: "-18%", width: 170, rotate: 16, opacity: 0.09 },
-  { id: "m4", top: "78%", left: "58%", width: 160, rotate: -14, opacity: 0.1 },
+  { id: "m2", top: "8%", left: "58%", width: 150, rotate: 18, opacity: 0.09 },
+  { id: "m3", top: "22%", left: "-16%", width: 130, rotate: 12, opacity: 0.08 },
+  { id: "m4", top: "38%", left: "68%", width: 120, rotate: -20, opacity: 0.08 },
+  { id: "m5", top: "62%", left: "-20%", width: 170, rotate: 16, opacity: 0.09 },
+  { id: "m6", top: "74%", left: "54%", width: 160, rotate: -14, opacity: 0.1 },
+  { id: "m7", top: "86%", left: "18%", width: 140, rotate: 22, opacity: 0.08 },
 ] as const;
 
 type FundoLogosVireloProps = {

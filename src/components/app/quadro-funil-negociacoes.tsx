@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { formatarReais } from "@/lib/format";
+import { nomeVeiculoEnxuto } from "@/lib/nome-veiculo";
 import {
   ETAPAS_FUNIL,
   type EtapaFunil,
@@ -18,38 +19,28 @@ const NOMES_ETAPAS: Record<EtapaFunil, string> = {
 };
 
 const BORDAS_ETAPA: Record<EtapaFunil, string> = {
-  novo_lead: "border-sky-200",
-  cotacao: "border-blue-200",
-  em_negociacao: "border-amber-200",
-  venda: "border-emerald-200",
-  perdida: "border-rose-200",
+  novo_lead: "border-l-sky-400",
+  cotacao: "border-l-blue-400",
+  em_negociacao: "border-l-amber-400",
+  venda: "border-l-emerald-400",
+  perdida: "border-l-rose-400",
 };
-
-function iniciaisCliente(nome: string): string {
-  return nome
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((parte) => parte[0] ?? "")
-    .join("")
-    .toLocaleUpperCase();
-}
 
 function statusCartao(item: NegociacaoFunil): { texto: string; classes: string } {
   if (item.cotacao_status === "ok") {
-    return { texto: "Cotação disponível", classes: "bg-emerald-100 text-emerald-800" };
+    return { texto: "Disponível", classes: "bg-emerald-50 text-emerald-800" };
   }
   if (item.cotacao_status === "fora_da_tabela") {
-    return { texto: "Cotação indisponível", classes: "bg-rose-100 text-rose-800" };
+    return { texto: "Indisponível", classes: "bg-rose-50 text-rose-800" };
   }
   if (item.plano_selecionado_pendente) {
-    return { texto: "Selecionado · cotação pendente", classes: "bg-amber-100 text-amber-800" };
+    return { texto: "Plano pendente", classes: "bg-amber-50 text-amber-800" };
   }
   if (item.aguardando_plano) {
-    return { texto: "Aguardando seleção", classes: "bg-amber-100 text-amber-800" };
+    return { texto: "Aguardando plano", classes: "bg-amber-50 text-amber-800" };
   }
   if (item.rascunho_id) {
-    return { texto: "Rascunho ativo", classes: "bg-blue-100 text-blue-800" };
+    return { texto: "Rascunho", classes: "bg-blue-50 text-blue-800" };
   }
   return { texto: "Sem cotação", classes: "bg-zinc-100 text-zinc-700" };
 }
@@ -63,18 +54,6 @@ function mapaEtapasConfirmadas(itens: NegociacaoFunil[]): Map<string, EtapaConfi
   return new Map(
     itens.map((item) => [item.id, { etapa: item.etapa, atualizado_em: item.atualizado_em }]),
   );
-}
-
-function dataAtualizacao(iso: string): string {
-  const data = new Date(iso);
-  if (Number.isNaN(data.getTime())) {
-    return "";
-  }
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  }).format(data);
 }
 
 export function QuadroFunilNegociacoes({
@@ -237,6 +216,8 @@ export function QuadroFunilNegociacoes({
                   {itens.map((item) => {
                     const nomeCliente = item.cliente?.nome ?? "Cliente";
                     const status = statusCartao(item);
+                    const nomeVeiculo = nomeVeiculoEnxuto(item.marca, item.modelo);
+                    const nomeVeiculoCompleto = [item.marca, item.modelo].filter(Boolean).join(" ");
                     return (
                       <li
                         key={item.id}
@@ -257,99 +238,82 @@ export function QuadroFunilNegociacoes({
                           setArrastandoId(null);
                           setEtapaSobrevoada(null);
                         }}
-                        className={`space-y-2 rounded-2xl border bg-white p-3 shadow-sm transition-opacity ${BORDAS_ETAPA[etapa]} ${
+                        className={`rounded-2xl border border-zinc-200 border-l-4 bg-white p-3 shadow-sm transition-opacity ${BORDAS_ETAPA[etapa]} ${
                           arrastandoId === item.id
                             ? "cursor-grabbing opacity-50"
                             : "cursor-grab"
                         }`}
                       >
-                        <div className="flex items-start gap-2">
-                          <span
-                            aria-hidden="true"
-                            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-800"
-                          >
-                            {iniciaisCliente(nomeCliente)}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="truncate text-sm font-semibold leading-5 text-zinc-950">
-                                {nomeCliente}
-                              </p>
-                              {item.cotacao_numero ? (
-                                <span className="shrink-0 text-sm text-zinc-500">
-                                  #{item.cotacao_numero}
-                                </span>
-                              ) : null}
-                            </div>
-                            {item.valor_fipe_centavos !== null ? (
-                              <p className="mt-1 text-base font-semibold leading-5 text-zinc-900">
-                                {formatarReais(item.valor_fipe_centavos)}
-                                <span className="ml-1 text-sm font-normal text-zinc-500">FIPE</span>
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div>
-                          <p className="text-sm leading-5 text-zinc-800">
-                            {[item.marca, item.modelo].filter(Boolean).join(" ") ||
-                              "Veículo sem identificação"}
-                            {item.ano_modelo ? ` (${item.ano_modelo})` : ""}
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="truncate text-sm font-semibold text-zinc-950">
+                            {nomeCliente}
                           </p>
-                          {item.placa ? (
-                            <p className="mt-1 text-sm font-medium text-zinc-700">
-                              Placa <strong>{item.placa}</strong>
-                            </p>
+                          {item.cotacao_numero ? (
+                            <span className="shrink-0 text-xs font-medium text-zinc-400">
+                              #{item.cotacao_numero}
+                            </span>
                           ) : null}
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p
+                          className="mt-1 line-clamp-2 text-sm leading-5 text-zinc-700"
+                          title={nomeVeiculoCompleto || undefined}
+                        >
+                          {nomeVeiculo}
+                          {item.ano_modelo ? ` · ${item.ano_modelo}` : ""}
+                        </p>
+                        {item.placa ? (
+                          <p className="mt-0.5 text-xs font-medium text-zinc-500">{item.placa}</p>
+                        ) : null}
+                        {item.valor_fipe_centavos !== null ? (
+                          <p className="mt-2 text-sm font-semibold whitespace-nowrap text-zinc-950">
+                            <span className="mr-1 text-xs font-medium text-zinc-500">FIPE</span>
+                            {formatarReais(item.valor_fipe_centavos)}
+                          </p>
+                        ) : null}
+                        <div className="mt-2 flex flex-col items-start gap-1">
                           <span
-                            className={`w-fit shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-sm font-medium ${status.classes}`}
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.classes}`}
                           >
                             {status.texto}
                           </span>
-                          <span className="shrink-0 text-sm text-zinc-500">
-                            Atualizada {dataAtualizacao(item.atualizado_em)}
-                          </span>
+                          {item.cotacao_id ? (
+                            <Link
+                              href={`/cotacoes/${item.cotacao_id}`}
+                              className="text-xs font-semibold text-[#0b6fd6] hover:underline"
+                            >
+                              Abrir cotação
+                            </Link>
+                          ) : item.rascunho_id ? (
+                            <Link
+                              href={`/negociacoes/rascunho/${item.rascunho_id}`}
+                              className="text-xs font-semibold text-[#0b6fd6] hover:underline"
+                            >
+                              {item.aguardando_plano ? "Retomar plano" : "Continuar rascunho"}
+                            </Link>
+                          ) : null}
                         </div>
-                        {item.cotacao_id || item.rascunho_id ? (
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-100 pt-2 text-sm font-semibold">
-                            {item.cotacao_id ? (
-                              <Link
-                                href={`/cotacoes/${item.cotacao_id}`}
-                                className="text-[#0b6fd6] hover:underline"
-                              >
-                                Abrir cotação
-                              </Link>
-                            ) : null}
-                            {item.rascunho_id ? (
-                              <Link
-                                href={`/negociacoes/rascunho/${item.rascunho_id}`}
-                                className="text-[#0b6fd6] hover:underline"
-                              >
-                                {item.aguardando_plano
-                                  ? "Retomar seleção do plano"
-                                  : "Continuar rascunho"}
-                              </Link>
-                            ) : null}
-                          </div>
-                        ) : null}
-                        <div className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-2">
-                          <span className="text-sm text-zinc-500">Etapa</span>
-                          <select
-                            aria-label={`Etapa da negociação de ${nomeCliente}`}
-                            value={etapa}
-                            onChange={(event) =>
-                              alterarEtapa(item.id, event.target.value as EtapaFunil)
-                            }
-                            className="min-w-0 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                        {item.cotacao_id && item.rascunho_id ? (
+                          <Link
+                            href={`/negociacoes/rascunho/${item.rascunho_id}`}
+                            className="mt-1 inline-block text-xs font-semibold text-[#0b6fd6] hover:underline"
                           >
-                            {ETAPAS_FUNIL.map((opcao) => (
-                              <option key={opcao} value={opcao}>
-                                {NOMES_ETAPAS[opcao]}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                            {item.aguardando_plano ? "Retomar plano" : "Continuar rascunho"}
+                          </Link>
+                        ) : null}
+                        <select
+                          aria-label={`Etapa da negociação de ${nomeCliente}`}
+                          value={etapa}
+                          onChange={(event) =>
+                            alterarEtapa(item.id, event.target.value as EtapaFunil)
+                          }
+                          className="mt-2 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5 text-sm text-zinc-800"
+                        >
+                          {ETAPAS_FUNIL.map((opcao) => (
+                            <option key={opcao} value={opcao}>
+                              {NOMES_ETAPAS[opcao]}
+                            </option>
+                          ))}
+                        </select>
                       </li>
                     );
                   })}

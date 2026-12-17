@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBars,
   faClockRotateLeft,
   faFileLines,
   faGaugeHigh,
@@ -61,9 +60,17 @@ function ativo(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
+export function MenuApp({
+  usuario,
+  aberto,
+  onAbertoChange,
+}: {
+  usuario: UsuarioAutenticado;
+  aberto: boolean;
+  onAbertoChange: (aberto: boolean) => void;
+}) {
   const pathname = usePathname();
-  const [aberto, setAberto] = useState(false);
+  const perfil = usuario.perfil === "administrador" ? "Administrador" : "Vendedor";
 
   const grupos = [
     ...MENU_VENDEDOR,
@@ -72,9 +79,34 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
       : []),
   ];
 
+  useEffect(() => {
+    onAbertoChange(false);
+  }, [pathname, onAbertoChange]);
+
+  useEffect(() => {
+    if (!aberto) {
+      return;
+    }
+
+    const fecharComEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onAbertoChange(false);
+      }
+    };
+
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", fecharComEscape);
+
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      window.removeEventListener("keydown", fecharComEscape);
+    };
+  }, [aberto, onAbertoChange]);
+
   const navegacao = (
     <nav className="flex h-full flex-col">
-      <div className="px-4 py-5">
+      <div className="px-4 py-5 pr-12 md:pr-4">
         <MarcaVirelo tamanho="sm" tom="escuro" />
       </div>
       <div className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
@@ -90,7 +122,6 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      onClick={() => setAberto(false)}
                       className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${
                         selecionado
                           ? "bg-white text-[#0b5cad] shadow-sm"
@@ -108,6 +139,10 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
         ))}
       </div>
       <div className="border-t border-white/10 p-3">
+        <p className="truncate px-3 text-xs font-semibold text-white">
+          {usuario.email ?? "Vendedor"}
+        </p>
+        <p className="mb-2 px-3 text-xs text-zinc-400">{perfil}</p>
         <BotaoSair />
       </div>
     </nav>
@@ -115,22 +150,12 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
 
   return (
     <>
-      <button
-        type="button"
-        className="fixed top-3 left-3 z-30 inline-flex size-10 items-center justify-center rounded-xl bg-[#0f2744] text-white shadow-sm transition hover:bg-[#19385e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6fd6] md:hidden"
-        onClick={() => setAberto((atual) => !atual)}
-        aria-label={aberto ? "Fechar menu" : "Abrir menu"}
-        aria-expanded={aberto}
-        aria-controls="menu-navegacao"
-      >
-        <FontAwesomeIcon icon={aberto ? faXmark : faBars} className="h-4 w-4" />
-      </button>
       {aberto ? (
         <button
           type="button"
           className="fixed inset-0 z-30 bg-black/40 md:hidden"
           aria-label="Fechar menu"
-          onClick={() => setAberto(false)}
+          onClick={() => onAbertoChange(false)}
         />
       ) : null}
       <aside
@@ -142,7 +167,7 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
         <button
           type="button"
           className="absolute top-4 right-4 text-white md:hidden"
-          onClick={() => setAberto(false)}
+          onClick={() => onAbertoChange(false)}
           aria-label="Fechar menu"
         >
           <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />

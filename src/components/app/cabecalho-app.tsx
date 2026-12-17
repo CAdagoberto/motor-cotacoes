@@ -1,6 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBars } from "@fortawesome/free-solid-svg-icons";
 import type { UsuarioAutenticado } from "@/modules/auth";
 
 type CabecalhoPagina = {
@@ -90,27 +92,48 @@ function obterCabecalho(pathname: string): CabecalhoPagina {
   return PAGINAS["/"];
 }
 
-export function CabecalhoApp({ usuario }: { usuario: UsuarioAutenticado }) {
+export function CabecalhoApp({
+  usuario,
+  menuAberto,
+  onAbrirMenu,
+}: {
+  usuario: UsuarioAutenticado;
+  menuAberto: boolean;
+  onAbrirMenu: () => void;
+}) {
   const pathname = usePathname();
   const pagina = obterCabecalho(pathname);
+  const perfil = usuario.perfil === "administrador" ? "Administrador" : "Vendedor";
 
   return (
-    <header className="flex flex-col gap-3 border-b border-zinc-200 bg-white px-4 py-4 pl-16 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:pl-16 md:px-8 md:pl-8">
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-base font-semibold text-zinc-950 sm:text-lg">
-          {pagina.titulo}
-        </h1>
-        <p className="line-clamp-2 text-sm text-zinc-600 sm:truncate">
-          {pagina.subtitulo}
-        </p>
-      </div>
-      <div className="flex min-w-0 max-w-full items-center justify-between gap-3 sm:block sm:max-w-[42%] sm:text-right">
-        <p className="min-w-0 truncate text-xs font-semibold text-zinc-900 sm:text-sm">
-          {usuario.email ?? "Vendedor"}
-        </p>
-        <p className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600 sm:mt-0 sm:rounded-none sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm sm:text-zinc-500">
-          {usuario.perfil === "administrador" ? "Administrador" : "Vendedor"}
-        </p>
+    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 px-3 py-2.5 backdrop-blur-sm md:px-8 md:py-4">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0f2744] text-white shadow-sm transition hover:bg-[#19385e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6fd6] md:hidden"
+          onClick={onAbrirMenu}
+          aria-label="Abrir menu"
+          aria-expanded={menuAberto}
+          aria-controls="menu-navegacao"
+        >
+          <FontAwesomeIcon icon={faBars} className="h-4 w-4" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-semibold text-zinc-950 md:text-lg">
+            {pagina.titulo}
+          </h1>
+          <p className="mt-0.5 hidden truncate text-sm text-zinc-600 md:block">
+            {pagina.subtitulo}
+          </p>
+        </div>
+        <div className="min-w-0 max-w-[46%] text-right md:max-w-[42%]">
+          <p className="hidden truncate text-sm font-semibold text-zinc-900 md:block">
+            {usuario.email ?? "Vendedor"}
+          </p>
+          <p className="truncate rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600 md:mt-0 md:rounded-none md:bg-transparent md:px-0 md:py-0 md:text-sm md:text-zinc-500">
+            {perfil}
+          </p>
+        </div>
       </div>
     </header>
   );

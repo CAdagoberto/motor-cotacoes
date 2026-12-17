@@ -160,7 +160,7 @@ export function MenuApp({
       ) : null}
       <aside
         id="menu-navegacao"
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#0f2744] transition-transform md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-72 bg-[linear-gradient(180deg,#1c4a72_0%,#123556_38%,#0f2744_72%,#0b1f35_100%)] transition-transform md:translate-x-0 ${
           aberto ? "translate-x-0" : "-translate-x-full"
         }`}
       >

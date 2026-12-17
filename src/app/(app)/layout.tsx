@@ -33,7 +33,7 @@ function CarregandoAplicacao() {
       aria-busy="true"
       className="flex min-h-screen bg-[#f4f7fb]"
     >
-      <aside className="hidden w-72 animate-pulse bg-[#0f2744] md:block" />
+      <aside className="hidden w-72 animate-pulse bg-[linear-gradient(180deg,#1c4a72_0%,#123556_38%,#0f2744_72%,#0b1f35_100%)] md:block" />
       <main className="min-w-0 flex-1 p-6">
         <div className="mx-auto max-w-7xl space-y-6">
           <div className="h-16 animate-pulse rounded-2xl bg-white" />

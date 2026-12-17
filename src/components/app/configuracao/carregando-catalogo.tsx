@@ -5,15 +5,15 @@ export function CarregandoCatalogo() {
         <div className="h-8 w-56 animate-pulse rounded bg-zinc-200" />
         <div className="h-4 w-80 max-w-full animate-pulse rounded bg-zinc-100" />
       </div>
-      <section className="overflow-hidden rounded-3xl bg-white shadow-sm">
-        <div className="grid grid-cols-3 gap-4 bg-zinc-50 px-4 py-3">
+      <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+        <div className="grid grid-cols-3 gap-4 bg-zinc-50 px-5 py-3">
           {[0, 1, 2].map((coluna) => (
             <div key={coluna} className="h-4 w-24 max-w-full animate-pulse rounded bg-zinc-200" />
           ))}
         </div>
         <div className="divide-y divide-zinc-100">
           {Array.from({ length: 5 }, (_, linha) => (
-            <div key={linha} className="grid grid-cols-3 gap-4 px-4 py-4">
+            <div key={linha} className="grid grid-cols-3 gap-4 px-5 py-4">
               {[0, 1, 2].map((coluna) => (
                 <div
                   key={coluna}

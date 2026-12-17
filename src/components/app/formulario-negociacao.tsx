@@ -17,6 +17,7 @@ import {
   formatarReaisDigitando,
   reaisParaCentavos,
 } from "@/lib/format";
+import { ehAnoZeroKm, resolverAnoModelo, rotuloAnoFipe } from "@/lib/ano-modelo";
 import { AcoesPropostaPublica } from "@/components/app/acoes-proposta-publica";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -200,7 +201,6 @@ function percentualParaCupom(cupom: CupomPercentual | null): CupomSelecionado {
 }
 
 function payloadDoRascunho(dados: DadosNegociacaoRascunho): PayloadNegociacao {
-  const anoInformado = dados.ano.match(/^\d{4}/)?.[0] ?? dados.ano.trim();
   const entrada: PayloadNegociacao = {
     placa: dados.placa,
     data: dados.data,
@@ -209,7 +209,7 @@ function payloadDoRascunho(dados: DadosNegociacaoRascunho): PayloadNegociacao {
     tipo: dados.tipo,
     marca: dados.marca,
     modelo: dados.modelo,
-    ano_modelo: dados.ano.trim() ? Number(anoInformado) : undefined,
+    ano_modelo: resolverAnoModelo(dados.ano, dados.data),
     valor_fipe_centavos: reaisParaCentavos(dados.valor),
   };
   if (
@@ -324,6 +324,13 @@ async function removerRascunhoDoServidor(id: string): Promise<void> {
 
 function mesmaOpcao(nome: string, valor: string): boolean {
   return nome.trim().toLocaleLowerCase("pt-BR") === valor.trim().toLocaleLowerCase("pt-BR");
+}
+
+function combustivelDoAno(ano: string): string {
+  return ano
+    .trim()
+    .replace(/^(32000|zero\s*km)\s*/i, "")
+    .toLocaleLowerCase("pt-BR");
 }
 
 function normalizarBusca(valor: string): string {
@@ -720,8 +727,7 @@ export function FormularioNegociacao({
 
   const payload = useMemo<PayloadNegociacao>(() => {
     const valorFipe = reaisParaCentavos(valor);
-    const anoInformado = ano.match(/^\d{4}/)?.[0] ?? ano.trim();
-    const anoModelo = ano.trim() ? Number(anoInformado) : undefined;
+    const anoModelo = resolverAnoModelo(ano, data);
     const entrada: PayloadNegociacao = {
       placa,
       data,
@@ -884,7 +890,14 @@ export function FormularioNegociacao({
     [modelo, modelosFipe],
   );
   const anoSelecionado = useMemo(
-    () => anosFipe.find((opcao) => mesmaOpcao(opcao.name, ano)),
+    () =>
+      anosFipe.find(
+        (opcao) =>
+          mesmaOpcao(opcao.name, ano) ||
+          (ehAnoZeroKm(ano) &&
+            ehAnoZeroKm(opcao.name) &&
+            combustivelDoAno(opcao.name) === combustivelDoAno(ano)),
+      ),
     [ano, anosFipe],
   );
 
@@ -959,6 +972,10 @@ export function FormularioNegociacao({
       .then((opcoes) => {
         if (ativo) {
           setAnosFipe(opcoes);
+          setAno((atual) => {
+            const rotulo = rotuloAnoFipe(atual);
+            return opcoes.some((opcao) => mesmaOpcao(opcao.name, rotulo)) ? rotulo : atual;
+          });
         }
       })
       .catch((erroConsulta: unknown) => {
@@ -1052,7 +1069,7 @@ export function FormularioNegociacao({
         setTipo(dados.tipo);
         setMarca(dados.marca);
         setModelo(dados.modelo);
-        setAno(dados.ano);
+        setAno(rotuloAnoFipe(dados.ano));
         setValor(dados.valor);
         setPlanoSelecionado(dados.planoSelecionado);
         setAdicionaisSelecionados(dados.adicionaisSelecionados);
@@ -1522,8 +1539,13 @@ export function FormularioNegociacao({
   }
 
   function alterarAno(valor: string) {
-    const opcao = anosFipe.find((item) => mesmaOpcao(item.name, valor));
-    const proximoAno = opcao?.name ?? valor;
+    const rotulo = rotuloAnoFipe(valor);
+    const opcao = anosFipe.find(
+      (item) =>
+        mesmaOpcao(item.name, rotulo) ||
+        (ehAnoZeroKm(valor) && ehAnoZeroKm(item.name) && combustivelDoAno(item.name) === combustivelDoAno(rotulo)),
+    );
+    const proximoAno = opcao?.name ?? rotulo;
     if (proximoAno === ano) {
       return;
     }
@@ -2216,13 +2238,18 @@ export function FormularioNegociacao({
                 value={ano}
                 options={anosFipe}
                 onChange={alterarAno}
-                inputMode="numeric"
+                inputMode="text"
                 placeholder="Digite ou selecione o ano"
                 required
               />
               {carregandoAnos ? (
                 <span className="mt-1 block text-sm font-normal text-zinc-500">
                   Carregando anos disponíveis...
+                </span>
+              ) : null}
+              {ehAnoZeroKm(ano) && resolverAnoModelo(ano, data) ? (
+                <span className="mt-1 block text-sm font-normal text-zinc-500">
+                  Zero km entra na cotação com o ano {resolverAnoModelo(ano, data)}.
                 </span>
               ) : null}
             </label>
@@ -3039,7 +3066,7 @@ export function FormularioNegociacao({
                   disabled={enviando}
                   className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Nova negociação
+                  Nova simulação
                 </button>
               </div>
             </footer>

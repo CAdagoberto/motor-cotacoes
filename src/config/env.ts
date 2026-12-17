@@ -15,25 +15,30 @@ function readEnv(name: string): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+export function getSupabaseUrl(): string | undefined {
+  return readEnv("SUPABASE_URL") ?? readEnv("NEXT_PUBLIC_SUPABASE_URL");
+}
+
 export function getSupabasePublishableKey(): string | undefined {
   return (
+    readEnv("SUPABASE_PUBLISHABLE_KEY") ??
     readEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") ??
     readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
   );
 }
 
 export function hasSupabasePublicConfig(): boolean {
-  return Boolean(readEnv("NEXT_PUBLIC_SUPABASE_URL") && getSupabasePublishableKey());
+  return Boolean(getSupabaseUrl() && getSupabasePublishableKey());
 }
 
 export function getSupabasePublicEnv(): SupabasePublicEnv {
-  const url = readEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const url = getSupabaseUrl();
   const publishableKey = getSupabasePublishableKey();
 
   if (!url || !publishableKey) {
     throw new AppError(
       "CONFIGURATION_ERROR",
-      "As variáveis públicas do Supabase não estão configuradas.",
+      "SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY não estão configuradas no servidor.",
       503,
     );
   }

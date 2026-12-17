@@ -14,7 +14,7 @@ if (!validation.ok) {
 }
 
 const supabase = createClient(
-  requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
+  requireEnv("SUPABASE_URL"),
   requireEnv("SUPABASE_SECRET_KEY"),
   { auth: { persistSession: false, autoRefreshToken: false } },
 );

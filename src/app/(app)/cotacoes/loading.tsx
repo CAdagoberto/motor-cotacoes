@@ -1,5 +1,5 @@
-import { CarregandoCotacao } from "@/components/app/carregando-cotacao";
+import { CarregandoHistoricoCotacoes } from "@/components/app/carregando-historico-cotacoes";
 
 export default function CotacoesLoading() {
-  return <CarregandoCotacao />;
+  return <CarregandoHistoricoCotacoes />;
 }

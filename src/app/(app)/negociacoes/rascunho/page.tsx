@@ -12,7 +12,7 @@ export default function RascunhosNegociacaoPage() {
           className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#0b6fd6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
         >
           <FontAwesomeIcon icon={faPlus} aria-hidden="true" />
-          Nova negociação
+          Nova simulação
         </Link>
       </div>
       <ListaRascunhosNegociacao />

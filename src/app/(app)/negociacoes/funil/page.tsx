@@ -25,7 +25,7 @@ export default function FunilPage() {
           href="/negociacoes/nova"
           className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#0b6fd6] px-4 py-2 text-sm font-semibold text-white"
         >
-          Nova negociação
+          Nova simulação
         </Link>
       </div>
       <Suspense fallback={<CarregandoFunil />}>

@@ -13,7 +13,15 @@ A aplicação sobe em [http://localhost:3000](http://localhost:3000).
 
 ## Variáveis de ambiente
 
-Copie `.env.example` para `.env` e preencha as chaves do Supabase. A chave secreta fica só no servidor.
+Copie `.env.example` para `.env`. O app, no local e na Vercel, lê só estes nomes, todos no servidor:
+
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SECRET_KEY`
+
+Na Vercel, cadastre as três em **Settings → Environment Variables**, no ambiente **Production**, sem o prefixo `NEXT_PUBLIC_`. As três podem ficar como **Sensitive**. Depois disso, faça um **Redeploy**.
+
+`DIRECT_URL` e `DATABASE_URL` servem apenas aos scripts de schema e carga nesta máquina. O site publicado não as usa.
 
 ## Banco
 
@@ -35,6 +43,8 @@ Os casos oficiais P01 a P10 usam o `dados.json`. Os testes de integração com o
 
 A tela `/login` autentica o usuário. Sem sessão, gravar cotação e consultar histórico retornam 401.
 
+A URL alternativa `/negociacao` abre a simulação direto. Sem sessão, ela pede e-mail e senha e, depois da identificação, leva à nova simulação.
+
 Usuários de teste:
 
 - Vendedor: `vendedor@virelo.test` / `password`
@@ -55,7 +65,7 @@ O vendedor emite cotações e acompanha o funil. A configuração do catálogo f
 - `GET /api/cotacoes` lista o histórico do usuário autenticado. Filtros: `status`, `motivo`, `de`, `ate`, `data_inicial`, `data_final`, `pagina`, `limite`.
 - `GET /api/cotacoes/[id]` consulta pelo identificador, somente se a cotação pertencer ao usuário.
 - `GET /api/cotacoes/numero/[numero]` consulta pelo número sequencial, com a mesma restrição.
-- `/proposta/{AAAAMMDD-NNNNNN}/{token}` exibe publicamente, sem login, o snapshot imutável do plano escolhido pelo vendedor. O código combina a data local de criação com o número; o token assinado impede acesso por tentativa de números sequenciais. Cotações sem plano escolhido não geram link público. O endpoint de confirmação devolve `link_publico` quando há plano selecionado.
+- `/proposta/{AAAAMMDD-NNNNNN}/{token}` exibe publicamente, sem login, o snapshot imutável do plano escolhido pelo vendedor. O código combina a data local de criação com o número; o token assinado impede acesso por tentativa de números sequenciais. Cotações sem plano escolhido não geram link público. O endpoint de confirmação devolve `link_publico` quando há plano selecionado. Na tela, o link para copiar usa o endereço publicado `https://motor-cotacoes-vert.vercel.app/proposta/{AAAAMMDD-NNNNNN}/{token}`.
 
 Se a gravação falhar, a API informa que a cotação não foi persistida.
 

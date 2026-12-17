@@ -34,7 +34,7 @@ function loadEnvFile(fileName: string) {
 loadEnvFile(".env");
 loadEnvFile(".env.local");
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
 const podeIntegrar = Boolean(url && secret);
 

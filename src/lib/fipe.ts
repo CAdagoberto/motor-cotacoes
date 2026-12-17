@@ -1,3 +1,5 @@
+import { rotuloAnoFipe } from "@/lib/ano-modelo";
+
 export type TipoVeiculoFipe = "cars" | "motorcycles" | "trucks";
 
 export type OpcaoFipe = {
@@ -83,14 +85,15 @@ export function listarModelosFipe(
   return consultarOpcoes(`/${tipo}/brands/${encodeURIComponent(codigoMarca)}/models`);
 }
 
-export function listarAnosFipe(
+export async function listarAnosFipe(
   tipo: TipoVeiculoFipe,
   codigoMarca: string,
   codigoModelo: string,
 ): Promise<OpcaoFipe[]> {
-  return consultarOpcoes(
+  const anos = await consultarOpcoes(
     `/${tipo}/brands/${encodeURIComponent(codigoMarca)}/models/${encodeURIComponent(codigoModelo)}/years`,
   );
+  return anos.map((ano) => ({ ...ano, name: rotuloAnoFipe(ano.name) }));
 }
 
 export async function buscarValorFipe(

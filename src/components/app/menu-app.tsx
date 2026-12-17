@@ -33,7 +33,7 @@ const MENU_VENDEDOR: { grupo: string; itens: ItemMenu[] }[] = [
     grupo: "Negociações",
     itens: [
       { href: "/negociacoes/funil", label: "Funil", icone: faTableColumns },
-      { href: "/negociacoes/nova", label: "Nova negociação", icone: faPlus },
+      { href: "/negociacoes/nova", label: "Nova simulação", icone: faPlus },
       { href: "/negociacoes/rascunho", label: "Rascunhos", icone: faFileLines },
     ],
   },

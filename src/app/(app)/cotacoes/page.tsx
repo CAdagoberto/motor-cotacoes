@@ -1,13 +1,13 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { CarregandoCotacao } from "@/components/app/carregando-cotacao";
+import { CarregandoHistoricoCotacoes } from "@/components/app/carregando-historico-cotacoes";
 import { TabelaUltimasCotacoes } from "@/components/app/tabela-ultimas-cotacoes";
 import { obterUsuarioAutenticado } from "@/modules/auth";
 import { criarCotacaoHistoryController } from "@/modules/cotacoes/services/cotacao.factory";
 
 export default function CotacoesPage() {
   return (
-    <Suspense fallback={<CarregandoCotacao />}>
+    <Suspense fallback={<CarregandoHistoricoCotacoes />}>
       <ConteudoCotacoes />
     </Suspense>
   );

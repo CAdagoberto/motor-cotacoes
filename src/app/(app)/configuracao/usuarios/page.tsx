@@ -18,8 +18,13 @@ async function ConteudoUsuarios() {
 
   return (
     <TabelaConfig
+      titulo="Usuários"
+      descricao={`${usuarios.length} ${usuarios.length === 1 ? "acesso cadastrado" : "acessos cadastrados"}`}
       colunas={["E-mail", "Perfil"]}
-      linhas={usuarios.map((item) => [item.email, item.perfil])}
+      linhas={usuarios.map((item) => [
+        item.email,
+        item.perfil === "administrador" ? "Administrador" : "Vendedor",
+      ])}
     />
   );
 }

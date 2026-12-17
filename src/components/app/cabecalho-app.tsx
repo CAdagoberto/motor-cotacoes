@@ -13,15 +13,15 @@ type CabecalhoPagina = {
 const PAGINAS: Record<string, CabecalhoPagina> = {
   "/": {
     titulo: "Início",
-    subtitulo: "Acompanhe as cotações do dia e comece uma nova negociação.",
+    subtitulo: "Resumo das cotações do dia e do histórico recente.",
   },
   "/negociacoes/funil": {
     titulo: "Funil",
     subtitulo: "Acompanhe cada negociação e atualize sua etapa comercial.",
   },
   "/negociacoes/nova": {
-    titulo: "Nova negociação",
-    subtitulo: "Informe o veículo, compare os planos e grave a cotação.",
+    titulo: "Nova simulação",
+    subtitulo: "Informe o cliente e o veículo, compare os planos e grave a cotação.",
   },
   "/negociacoes/rascunho": {
     titulo: "Rascunhos",

@@ -20,6 +20,12 @@ import type {
   ServicoLeitura,
   TabelaLeitura,
 } from "@/modules/configuracoes";
+import {
+  CLASSE_CARTAO_TABELA,
+  CLASSE_LINHA_TABELA,
+  CLASSE_TD,
+  CLASSE_TH,
+} from "@/components/app/classes-tabela";
 import { EditorTabelaPreco } from "./tabela-preco-editor";
 
 const UFS_BRASIL = [
@@ -676,10 +682,10 @@ function CrudLista<T extends { id: string }>({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-zinc-950">{titulo}</h2>
+            <h2 className="text-lg font-semibold text-[#102744]">{titulo}</h2>
             <p className="mt-1 text-sm text-zinc-600">{descricao}</p>
           </div>
           <button
@@ -706,7 +712,7 @@ function CrudLista<T extends { id: string }>({
       </section>
 
       {itemAtivo ? (
-        <section className="rounded-3xl border border-blue-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm">
           <form onSubmit={(event) => void salvar(event)} className="space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -761,31 +767,36 @@ function CrudLista<T extends { id: string }>({
         </section>
       ) : null}
 
-      <section className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
+      <section className={CLASSE_CARTAO_TABELA}>
         {itens.length === 0 ? (
-          <p className="p-5 text-sm text-zinc-600">Nenhum registro cadastrado.</p>
+          <p className="px-5 py-5 text-sm text-zinc-600">Nenhum registro cadastrado.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="bg-zinc-50 text-zinc-500">
+              <thead className="bg-zinc-50">
                 <tr>
                   {colunas.map((coluna) => (
-                    <th key={coluna.titulo} className="px-4 py-3 font-medium">
+                    <th key={coluna.titulo} className={CLASSE_TH}>
                       {coluna.titulo}
                     </th>
                   ))}
-                  <th className="px-4 py-3 text-right font-medium">Ações</th>
+                  <th className={`${CLASSE_TH} text-right`}>Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {itens.map((item) => (
-                  <tr key={item.id} className="border-t border-zinc-100 hover:bg-blue-50/50">
-                    {colunas.map((coluna) => (
-                      <td key={coluna.titulo} className="max-w-[360px] px-4 py-3 text-zinc-700">
+                  <tr key={item.id} className={CLASSE_LINHA_TABELA}>
+                    {colunas.map((coluna, indice) => (
+                      <td
+                        key={coluna.titulo}
+                        className={`${CLASSE_TD} max-w-[360px] ${
+                          indice === 0 ? "font-medium text-[#102744]" : "text-zinc-700"
+                        }`}
+                      >
                         {coluna.exibir(item)}
                       </td>
                     ))}
-                    <td className="px-4 py-3">
+                    <td className={CLASSE_TD}>
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
@@ -848,7 +859,10 @@ export function GerenciadorCatalogo(props: Props) {
           avisoExclusao="Uma base que já está vinculada a negociações não poderá ser excluída."
           colunas={[
             { titulo: "Base", exibir: (item) => item.nome },
-            { titulo: "Público", exibir: (item) => item.publico },
+            {
+              titulo: "Público",
+              exibir: (item) => (item.publico === "externo" ? "Externo" : "Interno"),
+            },
             {
               titulo: "Regionais",
               exibir: (item) =>
@@ -914,7 +928,15 @@ export function GerenciadorCatalogo(props: Props) {
           avisoExclusao="Um plano usado por faixas de preço não poderá ser excluído."
           colunas={[
             { titulo: "Plano", exibir: (item) => item.nome },
-            { titulo: "Tipo de veículo", exibir: (item) => item.tipo_veiculo },
+            {
+              titulo: "Tipo de veículo",
+              exibir: (item) =>
+                item.tipo_veiculo === "moto"
+                  ? "Moto"
+                  : item.tipo_veiculo === "caminhao"
+                    ? "Caminhão"
+                    : "Carro",
+            },
             {
               titulo: "Regionais",
               exibir: (item) =>

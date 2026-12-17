@@ -14,6 +14,12 @@ import {
   faUser,
 } from "@fortawesome/free-solid-svg-icons";
 import type { NegociacaoRascunho } from "@/modules/negociacoes";
+import {
+  CLASSE_CARTAO_TABELA,
+  CLASSE_LINHA_TABELA,
+  CLASSE_TD,
+  CLASSE_TH,
+} from "@/components/app/classes-tabela";
 
 type RespostaRascunhos = {
   rascunhos?: NegociacaoRascunho[];
@@ -161,8 +167,21 @@ export function ListaRascunhosNegociacao() {
   if (carregando) {
     return (
       <div role="status" aria-busy="true" className="space-y-3">
-        <div className="h-28 animate-pulse rounded-2xl bg-zinc-100" />
-        <div className="h-28 animate-pulse rounded-2xl bg-zinc-100" />
+        <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+          <div className="space-y-2 px-5 py-5">
+            <div className="h-6 w-40 animate-pulse rounded bg-zinc-200" />
+            <div className="h-4 w-48 animate-pulse rounded bg-zinc-100" />
+          </div>
+          <div className="divide-y divide-zinc-100">
+            {[0, 1, 2].map((linha) => (
+              <div key={linha} className="flex items-center justify-between gap-4 px-5 py-4">
+                <div className="h-4 w-40 animate-pulse rounded bg-zinc-200" />
+                <div className="hidden h-4 w-48 animate-pulse rounded bg-zinc-100 sm:block" />
+                <div className="h-6 w-28 animate-pulse rounded-full bg-zinc-100" />
+              </div>
+            ))}
+          </div>
+        </div>
         <span className="sr-only">Carregando os rascunhos salvos...</span>
       </div>
     );
@@ -187,13 +206,13 @@ export function ListaRascunhosNegociacao() {
 
   if (rascunhos.length === 0) {
     return (
-      <section className="rounded-3xl border border-dashed border-zinc-300 bg-white p-8 text-center shadow-sm">
+      <section className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center shadow-sm">
         <FontAwesomeIcon
           icon={faFileLines}
           className="text-2xl text-zinc-400"
           aria-hidden="true"
         />
-        <h2 className="mt-3 text-lg font-semibold text-zinc-950">Nenhum rascunho salvo</h2>
+        <h2 className="mt-3 text-lg font-semibold text-[#102744]">Nenhum rascunho salvo</h2>
         <p className="mt-2 text-sm text-zinc-600">
           Salve uma negociação durante o preenchimento para retomá-la mais tarde.
         </p>
@@ -202,7 +221,7 @@ export function ListaRascunhosNegociacao() {
           className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#0b6fd6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
         >
           <FontAwesomeIcon icon={faPlus} aria-hidden="true" />
-          Nova negociação
+          Nova simulação
         </Link>
       </section>
     );
@@ -215,13 +234,13 @@ export function ListaRascunhosNegociacao() {
           {erro}
         </p>
       ) : null}
-      <section className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
-        <header className="flex items-center gap-3 p-5">
+      <section className={CLASSE_CARTAO_TABELA}>
+        <header className="flex items-center gap-3 px-5 py-5">
           <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-[#0b6fd6]">
             <FontAwesomeIcon icon={faFileLines} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-zinc-950">Rascunhos salvos</h2>
+            <h2 className="text-lg font-semibold text-[#102744]">Rascunhos salvos</h2>
             <p className="mt-1 text-sm text-zinc-500">
               {rascunhos.length} {rascunhos.length === 1 ? "rascunho" : "rascunhos"} para retomar
             </p>
@@ -229,9 +248,9 @@ export function ListaRascunhosNegociacao() {
         </header>
         <ul className="divide-y divide-zinc-100 xl:hidden">
           {rascunhos.map((rascunho) => (
-            <li key={rascunho.id} className="space-y-3 p-4">
+            <li key={rascunho.id} className="space-y-3 px-5 py-4">
               <div className="min-w-0">
-                <p className="flex items-start gap-2 font-semibold text-zinc-950">
+                <p className="flex items-start gap-2 font-semibold text-[#102744]">
                   <FontAwesomeIcon
                     icon={faUser}
                     className="mt-1 shrink-0 text-zinc-400"
@@ -278,27 +297,27 @@ export function ListaRascunhosNegociacao() {
         <div className="hidden min-w-0 xl:block">
           <table className="w-full table-fixed text-left text-sm">
             <colgroup>
-              <col className="w-[15%]" />
-              <col className="w-[20%]" />
+              <col className="w-[16%]" />
+              <col className="w-[22%]" />
               <col className="w-[8%]" />
-              <col className="w-[18%]" />
-              <col className="w-[13%]" />
-              <col className="w-[26%]" />
+              <col className="w-[16%]" />
+              <col className="w-[16%]" />
+              <col className="w-[22%]" />
             </colgroup>
-            <thead className="bg-zinc-50 text-zinc-500">
+            <thead className="bg-zinc-50">
               <tr>
-                <th className="px-4 py-3 font-medium">Cliente</th>
-                <th className="px-4 py-3 font-medium">Veículo</th>
-                <th className="px-4 py-3 font-medium">Estado</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Atualizado</th>
-                <th className="px-4 py-3 text-right font-medium">Ações</th>
+                <th className={CLASSE_TH}>Cliente</th>
+                <th className={CLASSE_TH}>Veículo</th>
+                <th className={CLASSE_TH}>Estado</th>
+                <th className={CLASSE_TH}>Status</th>
+                <th className={CLASSE_TH}>Atualizado</th>
+                <th className={`${CLASSE_TH} text-right`}>Ações</th>
               </tr>
             </thead>
             <tbody>
               {rascunhos.map((rascunho) => (
-                <tr key={rascunho.id} className="border-t border-zinc-100">
-                  <td className="px-4 py-3 font-medium text-zinc-900">
+                <tr key={rascunho.id} className={CLASSE_LINHA_TABELA}>
+                  <td className={`${CLASSE_TD} font-medium text-[#102744]`}>
                     <span className="flex items-start gap-2">
                       <FontAwesomeIcon
                         icon={faUser}
@@ -310,7 +329,7 @@ export function ListaRascunhosNegociacao() {
                       </span>
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-zinc-700">
+                  <td className={`${CLASSE_TD} text-zinc-700`}>
                     <span className="flex items-start gap-2">
                       <FontAwesomeIcon
                         icon={faCarSide}
@@ -320,7 +339,7 @@ export function ListaRascunhosNegociacao() {
                       <span className="break-words">{resumoVeiculo(rascunho)}</span>
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-zinc-700">
+                  <td className={`${CLASSE_TD} text-zinc-700`}>
                     <span className="flex items-center gap-2">
                       <FontAwesomeIcon
                         icon={faLocationDot}
@@ -330,23 +349,23 @@ export function ListaRascunhosNegociacao() {
                       {rascunho.dados.uf || "Não informado"}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
+                  <td className={CLASSE_TD}>
+                    <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">
                       <FontAwesomeIcon icon={faFileLines} className="shrink-0" aria-hidden="true" />
                       <span>{statusRascunho(rascunho)}</span>
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-zinc-600">
+                  <td className={`${CLASSE_TD} text-zinc-600`}>
                     <span className="flex items-start gap-2">
                       <FontAwesomeIcon
                         icon={faClock}
                         className="mt-1 shrink-0 text-zinc-400"
                         aria-hidden="true"
                       />
-                      <span>{dataAtualizacao(rascunho.atualizadoEm)}</span>
+                      <span className="whitespace-nowrap">{dataAtualizacao(rascunho.atualizadoEm)}</span>
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={CLASSE_TD}>
                     <AcoesRascunho
                       rascunho={rascunho}
                       removendoId={removendoId}

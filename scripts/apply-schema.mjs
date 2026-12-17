@@ -11,7 +11,7 @@ const arquivos = readdirSync(migrationsDir)
   .sort();
 
 function buildDirectHostUrl() {
-  const apiUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const apiUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const current = process.env.SUPABASE_DB_URL;
   if (!apiUrl || !current) {
     return null;

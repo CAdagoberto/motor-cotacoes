@@ -1,4 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  destinoAposLogin,
+  proximoLogin,
+  ROTA_NEGOCIACAO,
+  ROTA_SIMULACAO,
+} from "@/lib/destino-apos-login";
 import { updateSession } from "@/lib/supabase/proxy";
 
 const ROTAS_PUBLICAS = new Set(["/login", "/api/auth/login", "/api/health/supabase"]);
@@ -24,14 +30,28 @@ export async function proxy(request: NextRequest) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.search = "";
+    const proximo = proximoLogin(pathname, request.nextUrl.search);
+    if (proximo) {
+      login.searchParams.set("proximo", proximo);
+    }
     return redirecionarComSessao(login, response);
   }
 
   if (autenticado && pathname === "/login") {
+    const destino = new URL(
+      destinoAposLogin(request.nextUrl.searchParams.get("proximo")),
+      request.url,
+    );
     const inicio = request.nextUrl.clone();
-    inicio.pathname = "/";
-    inicio.search = "";
+    inicio.pathname = destino.pathname;
+    inicio.search = destino.search;
     return redirecionarComSessao(inicio, response);
+  }
+
+  if (autenticado && (pathname === ROTA_NEGOCIACAO || pathname === `${ROTA_NEGOCIACAO}/`)) {
+    const simulacao = request.nextUrl.clone();
+    simulacao.pathname = ROTA_SIMULACAO;
+    return redirecionarComSessao(simulacao, response);
   }
 
   if (autenticado && pathname.startsWith("/configuracao") && perfil !== "administrador") {

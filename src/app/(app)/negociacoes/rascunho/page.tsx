@@ -5,7 +5,7 @@ import { ListaRascunhosNegociacao } from "@/components/app/lista-rascunhos-negoc
 
 export default function RascunhosNegociacaoPage() {
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
+    <div className="space-y-4">
       <div className="flex justify-end">
         <Link
           href="/negociacoes/nova"
@@ -16,6 +16,6 @@ export default function RascunhosNegociacaoPage() {
         </Link>
       </div>
       <ListaRascunhosNegociacao />
-    </main>
+    </div>
   );
 }

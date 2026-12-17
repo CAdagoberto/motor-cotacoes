@@ -38,9 +38,51 @@ function statusRascunho(rascunho: NegociacaoRascunho): string {
 
 function dataAtualizacao(valor: string): string {
   const data = new Date(valor);
-  return Number.isNaN(data.getTime())
-    ? "Data não disponível"
-    : data.toLocaleString("pt-BR");
+  if (Number.isNaN(data.getTime())) {
+    return "Data não disponível";
+  }
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Sao_Paulo",
+  }).format(data);
+}
+
+function AcoesRascunho({
+  rascunho,
+  removendoId,
+  onRemover,
+}: {
+  rascunho: NegociacaoRascunho;
+  removendoId: string | null;
+  onRemover: (id: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      <Link
+        href={`/negociacoes/rascunho/${encodeURIComponent(rascunho.id)}`}
+        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#0b6fd6] px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+      >
+        <FontAwesomeIcon icon={faArrowRotateRight} aria-hidden="true" />
+        Retomar
+      </Link>
+      <button
+        type="button"
+        onClick={() => onRemover(rascunho.id)}
+        disabled={removendoId !== null}
+        aria-label={
+          removendoId === rascunho.id ? "Excluindo rascunho" : "Excluir rascunho"
+        }
+        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" />
+        {removendoId === rascunho.id ? "Excluindo..." : "Excluir"}
+      </button>
+    </div>
+  );
 }
 
 export function ListaRascunhosNegociacao() {
@@ -187,91 +229,131 @@ export function ListaRascunhosNegociacao() {
             </p>
           </div>
         </header>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
+        <ul className="divide-y divide-zinc-100 xl:hidden">
+          {rascunhos.map((rascunho) => (
+            <li key={rascunho.id} className="space-y-3 p-4">
+              <div className="min-w-0">
+                <p className="flex items-start gap-2 font-semibold text-zinc-950">
+                  <FontAwesomeIcon
+                    icon={faUser}
+                    className="mt-1 shrink-0 text-zinc-400"
+                    aria-hidden="true"
+                  />
+                  <span className="break-words">
+                    {rascunho.dados.clienteNome || "Cliente não informado"}
+                  </span>
+                </p>
+                <p className="mt-2 flex items-start gap-2 text-sm leading-5 text-zinc-700">
+                  <FontAwesomeIcon
+                    icon={faCarSide}
+                    className="mt-0.5 shrink-0 text-zinc-400"
+                    aria-hidden="true"
+                  />
+                  <span className="break-words">{resumoVeiculo(rascunho)}</span>
+                </p>
+              </div>
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
+                <FontAwesomeIcon icon={faFileLines} className="shrink-0" aria-hidden="true" />
+                <span>{statusRascunho(rascunho)}</span>
+              </span>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-600">
+                <span className="inline-flex items-center gap-2">
+                  <FontAwesomeIcon icon={faLocationDot} className="text-zinc-400" aria-hidden="true" />
+                  {rascunho.dados.uf || "Estado não informado"}
+                </span>
+                {rascunho.dados.placa ? (
+                  <span className="font-medium text-zinc-700">Placa {rascunho.dados.placa}</span>
+                ) : null}
+                <span className="inline-flex items-center gap-2">
+                  <FontAwesomeIcon icon={faClock} className="text-zinc-400" aria-hidden="true" />
+                  {dataAtualizacao(rascunho.atualizadoEm)}
+                </span>
+              </div>
+              <AcoesRascunho
+                rascunho={rascunho}
+                removendoId={removendoId}
+                onRemover={(id) => void removerRascunho(id)}
+              />
+            </li>
+          ))}
+        </ul>
+        <div className="hidden min-w-0 xl:block">
+          <table className="w-full table-fixed text-left text-sm">
+            <colgroup>
+              <col className="w-[15%]" />
+              <col className="w-[22%]" />
+              <col className="w-[8%]" />
+              <col className="w-[16%]" />
+              <col className="w-[13%]" />
+              <col className="w-[26%]" />
+            </colgroup>
             <thead className="bg-zinc-50 text-zinc-500">
               <tr>
-                <th className="px-5 py-3 font-medium">Cliente</th>
-                <th className="px-5 py-3 font-medium">Veículo</th>
-                <th className="px-5 py-3 font-medium">Estado</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Atualizado</th>
-                <th className="px-5 py-3 text-right font-medium">Ações</th>
+                <th className="px-4 py-3 font-medium">Cliente</th>
+                <th className="px-4 py-3 font-medium">Veículo</th>
+                <th className="px-4 py-3 font-medium">Estado</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Atualizado</th>
+                <th className="px-4 py-3 text-right font-medium">Ações</th>
               </tr>
             </thead>
             <tbody>
               {rascunhos.map((rascunho) => (
                 <tr key={rascunho.id} className="border-t border-zinc-100">
-                  <td className="px-5 py-3 font-medium text-zinc-900">
-                    <span className="flex items-center gap-2">
+                  <td className="px-4 py-3 font-medium text-zinc-900">
+                    <span className="flex items-start gap-2">
                       <FontAwesomeIcon
                         icon={faUser}
-                        className="text-zinc-400"
+                        className="mt-1 shrink-0 text-zinc-400"
                         aria-hidden="true"
                       />
-                      {rascunho.dados.clienteNome || "Cliente não informado"}
+                      <span className="break-words">
+                        {rascunho.dados.clienteNome || "Cliente não informado"}
+                      </span>
                     </span>
                   </td>
-                  <td className="px-5 py-3 text-zinc-700">
-                    <span className="flex items-center gap-2">
+                  <td className="px-4 py-3 text-zinc-700">
+                    <span className="flex items-start gap-2">
                       <FontAwesomeIcon
                         icon={faCarSide}
-                        className="text-zinc-400"
+                        className="mt-1 shrink-0 text-zinc-400"
                         aria-hidden="true"
                       />
-                      {resumoVeiculo(rascunho)}
+                      <span className="break-words">{resumoVeiculo(rascunho)}</span>
                     </span>
                   </td>
-                  <td className="px-5 py-3 text-zinc-700">
+                  <td className="px-4 py-3 text-zinc-700">
                     <span className="flex items-center gap-2">
                       <FontAwesomeIcon
                         icon={faLocationDot}
-                        className="text-zinc-400"
+                        className="shrink-0 text-zinc-400"
                         aria-hidden="true"
                       />
                       {rascunho.dados.uf || "Não informado"}
                     </span>
                   </td>
-                  <td className="px-5 py-3">
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
-                      <FontAwesomeIcon icon={faFileLines} aria-hidden="true" />
-                      {statusRascunho(rascunho)}
+                  <td className="px-4 py-3">
+                    <span className="inline-flex max-w-full items-start gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-sm font-medium text-blue-800">
+                      <FontAwesomeIcon icon={faFileLines} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>{statusRascunho(rascunho)}</span>
                     </span>
                   </td>
-                  <td className="px-5 py-3 whitespace-nowrap text-zinc-600">
-                    <span className="flex items-center gap-2">
+                  <td className="px-4 py-3 text-zinc-600">
+                    <span className="flex items-start gap-2">
                       <FontAwesomeIcon
                         icon={faClock}
-                        className="text-zinc-400"
+                        className="mt-1 shrink-0 text-zinc-400"
                         aria-hidden="true"
                       />
-                      {dataAtualizacao(rascunho.atualizadoEm)}
+                      <span>{dataAtualizacao(rascunho.atualizadoEm)}</span>
                     </span>
                   </td>
-                  <td className="px-5 py-3">
-                    <div className="flex justify-end gap-2">
-                      <Link
-                        href={`/negociacoes/rascunho/${encodeURIComponent(rascunho.id)}`}
-                        className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#0b6fd6] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-                      >
-                        <FontAwesomeIcon icon={faArrowRotateRight} aria-hidden="true" />
-                        Retomar
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => void removerRascunho(rascunho.id)}
-                        disabled={removendoId !== null}
-                        aria-label={
-                          removendoId === rascunho.id
-                            ? "Excluindo rascunho"
-                            : "Excluir rascunho"
-                        }
-                        className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" />
-                        {removendoId === rascunho.id ? "Excluindo..." : "Excluir"}
-                      </button>
-                    </div>
+                  <td className="px-4 py-3">
+                    <AcoesRascunho
+                      rascunho={rascunho}
+                      removendoId={removendoId}
+                      onRemover={(id) => void removerRascunho(id)}
+                    />
                   </td>
                 </tr>
               ))}

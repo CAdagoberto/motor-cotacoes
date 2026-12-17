@@ -35,7 +35,7 @@ export function AcoesPropostaPublica({ href }: { href: string }) {
         <button
           type="button"
           onClick={copiarLink}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
         >
           <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
           Copiar link público
@@ -43,7 +43,7 @@ export function AcoesPropostaPublica({ href }: { href: string }) {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
         >
           <FontAwesomeIcon icon={faPrint} aria-hidden="true" />
           Imprimir / salvar PDF
@@ -52,7 +52,7 @@ export function AcoesPropostaPublica({ href }: { href: string }) {
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
         >
           <FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" />
           Visualizar proposta pública

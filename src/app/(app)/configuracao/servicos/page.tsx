@@ -8,8 +8,6 @@ export default async function ServicosPage() {
 
   return (
     <TabelaConfig
-      titulo="Serviços"
-      descricao="Serviços que entram na composição dos planos."
       colunas={["Serviço", "Tipo", "Descrição"]}
       linhas={servicos.map((item) => [item.nome, item.tipo, item.descricao ?? "—"])}
     />

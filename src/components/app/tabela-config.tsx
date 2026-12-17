@@ -1,20 +1,12 @@
 export function TabelaConfig({
-  titulo,
-  descricao,
   colunas,
   linhas,
 }: {
-  titulo: string;
-  descricao: string;
   colunas: string[];
   linhas: string[][];
 }) {
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-3xl font-semibold text-zinc-950">{titulo}</h1>
-        <p className="mt-1 text-sm text-zinc-600">{descricao}</p>
-      </div>
+    <div>
       <section className="overflow-x-auto rounded-3xl bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-50 text-zinc-500">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { formatarReais } from "@/lib/format";
 import {
   ETAPAS_FUNIL,
   type EtapaFunil,
@@ -16,13 +17,54 @@ const NOMES_ETAPAS: Record<EtapaFunil, string> = {
   perdida: "Perdida",
 };
 
-const CLASSES_ETAPA: Record<EtapaFunil, string> = {
-  novo_lead: "border-sky-400 bg-sky-100",
-  cotacao: "border-blue-400 bg-blue-100",
-  em_negociacao: "border-amber-400 bg-amber-100",
-  venda: "border-emerald-400 bg-emerald-100",
-  perdida: "border-rose-300 bg-rose-100",
+const BORDAS_ETAPA: Record<EtapaFunil, string> = {
+  novo_lead: "border-sky-200",
+  cotacao: "border-blue-200",
+  em_negociacao: "border-amber-200",
+  venda: "border-emerald-200",
+  perdida: "border-rose-200",
 };
+
+function iniciaisCliente(nome: string): string {
+  return nome
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte[0] ?? "")
+    .join("")
+    .toLocaleUpperCase();
+}
+
+function statusCartao(item: NegociacaoFunil): { texto: string; classes: string } {
+  if (item.cotacao_status === "ok") {
+    return { texto: "Cotação disponível", classes: "bg-emerald-100 text-emerald-800" };
+  }
+  if (item.cotacao_status === "fora_da_tabela") {
+    return { texto: "Cotação indisponível", classes: "bg-rose-100 text-rose-800" };
+  }
+  if (item.plano_selecionado_pendente) {
+    return { texto: "Selecionado · cotação pendente", classes: "bg-amber-100 text-amber-800" };
+  }
+  if (item.aguardando_plano) {
+    return { texto: "Aguardando seleção", classes: "bg-amber-100 text-amber-800" };
+  }
+  if (item.rascunho_id) {
+    return { texto: "Rascunho ativo", classes: "bg-blue-100 text-blue-800" };
+  }
+  return { texto: "Sem cotação", classes: "bg-zinc-100 text-zinc-700" };
+}
+
+function dataAtualizacao(iso: string): string {
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) {
+    return "";
+  }
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "America/Sao_Paulo",
+  }).format(data);
+}
 
 export function QuadroFunilNegociacoes({
   negociacoes: iniciais,
@@ -84,11 +126,6 @@ export function QuadroFunilNegociacoes({
           </p>
         </div>
       ) : null}
-      {negociacoes.length > 0 ? (
-        <p className="text-xs text-zinc-600">
-          Arraste os cartões entre as etapas ou altere pelo seletor em cada cartão.
-        </p>
-      ) : null}
       <div className="overflow-x-auto pb-2">
         <div className="grid min-w-[1200px] grid-cols-5 gap-3">
           {ETAPAS_FUNIL.map((etapa) => {
@@ -111,64 +148,98 @@ export function QuadroFunilNegociacoes({
                     void alterarEtapa(id, etapa);
                   }
                 }}
-                className={`min-h-52 rounded-3xl p-3 transition-colors ${
+                className={`min-h-52 rounded-3xl border border-dotted p-3 transition-colors ${
                   recebendoCartao
-                    ? "bg-blue-100 ring-2 ring-inset ring-[#0b6fd6]/40"
-                    : "bg-zinc-100/70"
+                    ? "border-blue-500 bg-blue-100 ring-2 ring-inset ring-[#0b6fd6]/40"
+                    : "border-blue-200 bg-blue-50"
                 }`}
               >
                 <header className="mb-3 flex items-center justify-between px-1">
                   <h2 className="font-semibold text-zinc-950">{NOMES_ETAPAS[etapa]}</h2>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-zinc-600">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-sm font-medium text-zinc-600">
                     {itens.length}
                   </span>
                 </header>
                 <ul className="space-y-3">
-                  {itens.map((item) => (
-                    <li
-                      key={item.id}
-                      draggable={salvandoId !== item.id}
-                      onDragStart={(event) => {
-                        if (
-                          event.target instanceof HTMLElement &&
-                          event.target.closest("a, button, select, input")
-                        ) {
-                          event.preventDefault();
-                          return;
-                        }
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData("text/plain", item.id);
-                        setArrastandoId(item.id);
-                      }}
-                      onDragEnd={() => {
-                        setArrastandoId(null);
-                        setEtapaSobrevoada(null);
-                      }}
-                      className={`space-y-2 rounded-2xl border-2 p-3 shadow-sm transition-opacity ${
-                        arrastandoId === item.id ? "cursor-grabbing opacity-50" : "cursor-grab"
-                      } ${CLASSES_ETAPA[etapa]}`}
-                    >
-                      <div>
-                        <p className="text-base font-semibold leading-5 text-zinc-950">
-                          {item.cliente?.nome ?? "Cliente"}
-                        </p>
-                        <p className="mt-1 text-sm leading-5 text-zinc-800">
-                          {[item.marca, item.modelo].filter(Boolean).join(" ") ||
-                            "Veículo sem identificação"}
-                        </p>
-                        {item.placa || item.ano_modelo ? (
-                          <p className="mt-1 text-xs font-medium text-zinc-700">
-                            {item.placa ? (
-                              <>
-                                Placa <strong>{item.placa}</strong>
-                              </>
+                  {itens.map((item) => {
+                    const nomeCliente = item.cliente?.nome ?? "Cliente";
+                    const status = statusCartao(item);
+                    return (
+                      <li
+                        key={item.id}
+                        draggable={salvandoId !== item.id}
+                        onDragStart={(event) => {
+                          if (
+                            event.target instanceof HTMLElement &&
+                            event.target.closest("a, button, select, input")
+                          ) {
+                            event.preventDefault();
+                            return;
+                          }
+                          event.dataTransfer.effectAllowed = "move";
+                          event.dataTransfer.setData("text/plain", item.id);
+                          setArrastandoId(item.id);
+                        }}
+                        onDragEnd={() => {
+                          setArrastandoId(null);
+                          setEtapaSobrevoada(null);
+                        }}
+                        className={`space-y-2 rounded-2xl border bg-white p-3 shadow-sm transition-opacity ${BORDAS_ETAPA[etapa]} ${
+                          arrastandoId === item.id
+                            ? "cursor-grabbing opacity-50"
+                            : "cursor-grab"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-800"
+                          >
+                            {iniciaisCliente(nomeCliente)}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="truncate text-sm font-semibold leading-5 text-zinc-950">
+                                {nomeCliente}
+                              </p>
+                              {item.cotacao_numero ? (
+                                <span className="shrink-0 text-sm text-zinc-500">
+                                  #{item.cotacao_numero}
+                                </span>
+                              ) : null}
+                            </div>
+                            {item.valor_fipe_centavos !== null ? (
+                              <p className="mt-1 text-base font-semibold leading-5 text-zinc-900">
+                                {formatarReais(item.valor_fipe_centavos)}
+                                <span className="ml-1 text-sm font-normal text-zinc-500">FIPE</span>
+                              </p>
                             ) : null}
-                            {item.placa && item.ano_modelo ? " · " : ""}
-                            {item.ano_modelo ? `Ano-modelo ${item.ano_modelo}` : ""}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-sm leading-5 text-zinc-800">
+                            {[item.marca, item.modelo].filter(Boolean).join(" ") ||
+                              "Veículo sem identificação"}
+                            {item.ano_modelo ? ` (${item.ano_modelo})` : ""}
                           </p>
-                        ) : null}
+                          {item.placa ? (
+                            <p className="mt-1 text-sm font-medium text-zinc-700">
+                              Placa <strong>{item.placa}</strong>
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`w-fit shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-sm font-medium ${status.classes}`}
+                          >
+                            {status.texto}
+                          </span>
+                          <span className="shrink-0 text-sm text-zinc-500">
+                            Atualizada {dataAtualizacao(item.atualizado_em)}
+                          </span>
+                        </div>
                         {item.cotacao_id || item.rascunho_id ? (
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs font-semibold">
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-100 pt-2 text-sm font-semibold">
                             {item.cotacao_id ? (
                               <Link
                                 href={`/cotacoes/${item.cotacao_id}`}
@@ -189,29 +260,30 @@ export function QuadroFunilNegociacoes({
                             ) : null}
                           </div>
                         ) : null}
-                      </div>
-                      <label className="block text-xs font-semibold text-zinc-700">
-                        Etapa
-                        <select
-                          value={etapa}
-                          disabled={salvandoId === item.id}
-                          onChange={(event) =>
-                            void alterarEtapa(item.id, event.target.value as EtapaFunil)
-                          }
-                          className="mt-1 w-full rounded-lg border border-zinc-400 bg-white px-2 py-1.5 text-sm"
-                        >
-                          {ETAPAS_FUNIL.map((opcao) => (
-                            <option key={opcao} value={opcao}>
-                              {NOMES_ETAPAS[opcao]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </li>
-                  ))}
+                        <div className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-2">
+                          <span className="text-sm text-zinc-500">Etapa</span>
+                          <select
+                            aria-label={`Etapa da negociação de ${nomeCliente}`}
+                            value={etapa}
+                            disabled={salvandoId === item.id}
+                            onChange={(event) =>
+                              void alterarEtapa(item.id, event.target.value as EtapaFunil)
+                            }
+                            className="min-w-0 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                          >
+                            {ETAPAS_FUNIL.map((opcao) => (
+                              <option key={opcao} value={opcao}>
+                                {NOMES_ETAPAS[opcao]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
                 {itens.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500">
+                  <p className="rounded-2xl border border-dotted border-blue-300 bg-white/70 p-4 text-center text-sm text-zinc-600">
                     Nenhuma negociação
                   </p>
                 ) : null}

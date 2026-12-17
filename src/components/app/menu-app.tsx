@@ -35,7 +35,7 @@ const MENU_VENDEDOR: { grupo: string; itens: ItemMenu[] }[] = [
     itens: [
       { href: "/negociacoes/funil", label: "Funil", icone: faTableColumns },
       { href: "/negociacoes/nova", label: "Nova negociação", icone: faPlus },
-      { href: "/negociacoes/rascunho", label: "Rascunho", icone: faFileLines },
+      { href: "/negociacoes/rascunho", label: "Rascunhos", icone: faFileLines },
     ],
   },
   {
@@ -80,7 +80,7 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
       <div className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
         {grupos.map((grupo) => (
           <div key={grupo.grupo}>
-            <p className="px-3 text-[11px] font-semibold tracking-[0.16em] text-zinc-400 uppercase">
+            <p className="px-3 text-sm font-semibold tracking-[0.16em] text-zinc-300 uppercase">
               {grupo.grupo}
             </p>
             <ul className="mt-2 space-y-1">

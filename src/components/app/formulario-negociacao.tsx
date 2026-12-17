@@ -13,6 +13,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatarReais, formatarReaisDigitando, reaisParaCentavos } from "@/lib/format";
 import { AcoesPropostaPublica } from "@/components/app/acoes-proposta-publica";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faArrowRight,
+  faBuilding,
+  faCarSide,
+  faCircleCheck,
+  faFileCirclePlus,
+  faFloppyDisk,
+  faListCheck,
+  faLocationDot,
+  faMagnifyingGlass,
+  faMoneyBillWave,
+  faShieldHalved,
+  faTag,
+  faUser,
+} from "@fortawesome/free-solid-svg-icons";
 import {
   buscarValorFipe,
   listarAnosFipe,
@@ -1713,9 +1729,24 @@ export function FormularioNegociacao({
   }
 
   const etapasDoFluxo = [
-    { id: "dados", titulo: "Dados do veículo", descricao: "Identificação e FIPE" },
-    { id: "planos", titulo: "Comparar planos", descricao: "Escolhas e valores" },
-    { id: "conclusao", titulo: "Concluir", descricao: "Cotação registrada" },
+    {
+      id: "dados",
+      titulo: "Dados do veículo",
+      descricao: "Identificação e FIPE",
+      icone: faCarSide,
+    },
+    {
+      id: "planos",
+      titulo: "Comparar planos",
+      descricao: "Escolhas e valores",
+      icone: faListCheck,
+    },
+    {
+      id: "conclusao",
+      titulo: "Concluir",
+      descricao: "Cotação registrada",
+      icone: faCircleCheck,
+    },
   ] as const;
   const indiceEtapaAtual = etapasDoFluxo.findIndex((item) => item.id === etapa);
 
@@ -1745,13 +1776,16 @@ export function FormularioNegociacao({
                       : "bg-zinc-100 text-zinc-500"
                   }`}
                 >
-                  {concluida ? "✓" : indice + 1}
+                  <FontAwesomeIcon
+                    icon={concluida ? faCircleCheck : item.icone}
+                    aria-hidden="true"
+                  />
                 </span>
                 <span>
                   <span className="block text-sm font-semibold text-zinc-900">
                     {item.titulo}
                   </span>
-                  <span className="block text-xs text-zinc-600">{item.descricao}</span>
+                  <span className="block text-sm text-zinc-600">{item.descricao}</span>
                 </span>
               </li>
             );
@@ -1772,7 +1806,10 @@ export function FormularioNegociacao({
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.8fr)]">
           <form onSubmit={cotar} className="space-y-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
         <fieldset className="min-w-0 space-y-4">
-          <legend className="text-lg font-semibold text-zinc-950">Dados do cliente</legend>
+          <legend className="flex items-center gap-2 text-lg font-semibold text-zinc-950">
+            <FontAwesomeIcon icon={faUser} className="text-[#0b6fd6]" aria-hidden="true" />
+            Dados do cliente
+          </legend>
               <div className="rounded-2xl bg-blue-50/70 p-4">
                 <label
                   htmlFor="buscar-cliente"
@@ -1808,18 +1845,19 @@ export function FormularioNegociacao({
                     disabled={buscandoClientes || enviando}
                     className="rounded-xl bg-[#0b6fd6] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                   >
+                    <FontAwesomeIcon icon={faMagnifyingGlass} className="mr-2" aria-hidden="true" />
                     {buscandoClientes ? "Buscando..." : "Buscar"}
                   </button>
                 </div>
                 {clienteId ? (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-zinc-700">
+                    <p className="text-sm text-zinc-700">
                       Cliente vinculado: <strong>{clienteNome}</strong>
                     </p>
                     <button
                       type="button"
                       onClick={limparClienteSelecionado}
-                      className="text-xs font-semibold text-[#0b6fd6] hover:underline"
+                      className="text-sm font-semibold text-[#0b6fd6] hover:underline"
                     >
                       Trocar cliente
                     </button>
@@ -1835,7 +1873,7 @@ export function FormularioNegociacao({
                           className="w-full rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-blue-100"
                         >
                           <span className="block font-semibold text-zinc-900">{cliente.nome}</span>
-                          <span className="mt-0.5 block text-xs text-zinc-600">
+                          <span className="mt-0.5 block text-sm text-zinc-600">
                             {cliente.celular} · {cliente.email}
                           </span>
                         </button>
@@ -1848,7 +1886,7 @@ export function FormularioNegociacao({
                 !clienteId &&
                 buscaCliente.trim().length >= 2 &&
                 clientesEncontrados.length === 0 ? (
-                  <p className="mt-2 text-xs text-zinc-600">
+                  <p className="mt-2 text-sm text-zinc-600">
                     Nenhum resultado exibido. Use os campos abaixo para informar um novo cliente.
                   </p>
                 ) : null}
@@ -1899,7 +1937,10 @@ export function FormularioNegociacao({
           </div>
         </fieldset>
         <fieldset className="min-w-0 space-y-4">
-          <legend className="text-lg font-semibold text-zinc-950">Dados da cotação</legend>
+          <legend className="flex items-center gap-2 text-lg font-semibold text-zinc-950">
+            <FontAwesomeIcon icon={faFileCirclePlus} className="text-[#0b6fd6]" aria-hidden="true" />
+            Dados da cotação
+          </legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-base font-medium text-zinc-700">
               Data
@@ -1971,7 +2012,10 @@ export function FormularioNegociacao({
           </div>
         </fieldset>
         <fieldset className="min-w-0 space-y-4 border-t border-zinc-100 pt-5">
-          <legend className="text-lg font-semibold text-zinc-950">Dados do veículo</legend>
+          <legend className="flex items-center gap-2 text-lg font-semibold text-zinc-950">
+            <FontAwesomeIcon icon={faCarSide} className="text-[#0b6fd6]" aria-hidden="true" />
+            Dados do veículo
+          </legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-base font-medium text-zinc-700">
               Placa
@@ -2095,6 +2139,7 @@ export function FormularioNegociacao({
                   }
                   className="rounded-xl border border-[#0b6fd6] px-4 py-3 text-base font-semibold text-[#0b6fd6] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
+                  <FontAwesomeIcon icon={faFloppyDisk} className="mr-2" aria-hidden="true" />
                   {rascunhoStatusAtual === "salvando"
                     ? "Salvando..."
                     : rascunhoStatusAtual === "salvo"
@@ -2107,6 +2152,7 @@ export function FormularioNegociacao({
                 disabled={enviando}
                 className="rounded-xl bg-[#0b6fd6] px-5 py-3 text-base font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
+                <FontAwesomeIcon icon={faMagnifyingGlass} className="mr-2" aria-hidden="true" />
                 {enviando ? "Cotando..." : "Buscar e comparar planos"}
               </button>
             </div>
@@ -2114,7 +2160,8 @@ export function FormularioNegociacao({
 
           <aside className="space-y-4">
             <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#12324a]">
+              <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#12324a]">
+                <FontAwesomeIcon icon={faCarSide} aria-hidden="true" />
                 Resumo do veículo
               </p>
               <h2 className="mt-3 text-xl font-bold text-zinc-950">
@@ -2126,7 +2173,10 @@ export function FormularioNegociacao({
               </p>
               <dl className="mt-5 space-y-3 border-t border-zinc-100 pt-4 text-sm">
                 <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500">Valor FIPE</dt>
+                  <dt className="flex items-center gap-1.5 text-zinc-500">
+                    <FontAwesomeIcon icon={faMoneyBillWave} aria-hidden="true" />
+                    Valor FIPE
+                  </dt>
                   <dd className="font-semibold text-[#12324a]">{valor || "Aguardando valor"}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
@@ -2136,11 +2186,17 @@ export function FormularioNegociacao({
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500">Estado</dt>
+                  <dt className="flex items-center gap-1.5 text-zinc-500">
+                    <FontAwesomeIcon icon={faLocationDot} aria-hidden="true" />
+                    Estado
+                  </dt>
                   <dd className="font-medium text-zinc-800">{uf || "Não informado"}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500">Base</dt>
+                  <dt className="flex items-center gap-1.5 text-zinc-500">
+                    <FontAwesomeIcon icon={faBuilding} aria-hidden="true" />
+                    Base
+                  </dt>
                   <dd className="text-right font-medium text-zinc-800">
                     {bases.find((opcao) => opcao.id === base)?.nome ?? "Não informada"}
                   </dd>
@@ -2149,7 +2205,10 @@ export function FormularioNegociacao({
             </section>
 
             <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5">
-              <h2 className="text-base font-semibold text-[#12324a]">Salvar rascunho</h2>
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[#12324a]">
+                <FontAwesomeIcon icon={faFloppyDisk} aria-hidden="true" />
+                Salvar rascunho
+              </h2>
               <p className="mt-1 text-sm text-zinc-700">
                 {rascunhoStatusAtual === "salvando"
                   ? "Salvando o rascunho..."
@@ -2162,7 +2221,7 @@ export function FormularioNegociacao({
                         : "As alterações só são guardadas quando você clicar em Salvar rascunho."}
               </p>
               {rascunhoAtualizadoEm ? (
-                <p className="mt-2 text-xs text-zinc-600">
+                <p className="mt-2 text-sm text-zinc-600">
                   Último salvamento:{" "}
                   {new Date(rascunhoAtualizadoEm).toLocaleString("pt-BR")}
                 </p>
@@ -2182,8 +2241,13 @@ export function FormularioNegociacao({
                 <p className="text-sm font-medium text-[#0b6fd6]">Etapa 2 · Comparação</p>
                 <h2
                   id="resultado-cotacao-titulo"
-                  className="mt-1 text-2xl font-semibold text-zinc-950"
+                  className="mt-1 flex items-center gap-2 text-2xl font-semibold text-zinc-950"
                 >
+                  <FontAwesomeIcon
+                    icon={resultado.status === "ok" ? faListCheck : faCarSide}
+                    className="text-[#0b6fd6]"
+                    aria-hidden="true"
+                  />
                   {resultado.status === "ok"
                     ? "Planos disponíveis"
                     : resultado.status === "fora_da_tabela"
@@ -2217,8 +2281,11 @@ export function FormularioNegociacao({
               <>
                 <section className="mt-5 grid gap-4 rounded-2xl bg-zinc-50 p-4 md:grid-cols-[1fr_15rem]">
                   <div>
-                    <p className="text-sm font-semibold text-zinc-900">Plano desejado</p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+                      <FontAwesomeIcon icon={faTag} className="text-[#0b6fd6]" aria-hidden="true" />
+                      Plano desejado
+                    </p>
+                    <p className="mt-1 text-sm text-zinc-500">
                       Selecione um plano para gerar uma proposta pública para o cliente. Sem preferência,
                       a cotação será gravada sem link de proposta.
                     </p>
@@ -2260,7 +2327,10 @@ export function FormularioNegociacao({
                     </div>
                   </div>
                   <div className="block text-sm font-medium text-zinc-700">
-                    Cupom de desconto
+                    <span className="mb-1 flex items-center gap-2">
+                      <FontAwesomeIcon icon={faTag} className="text-[#0b6fd6]" aria-hidden="true" />
+                      Cupom de desconto
+                    </span>
                     <CampoSelect
                       id="cupom-cotacao"
                       ariaLabel="Cupom de desconto"
@@ -2318,13 +2388,15 @@ export function FormularioNegociacao({
                           <p className="mt-1 text-sm text-zinc-600">Proteção veicular</p>
                         </div>
                         {planoSelecionado === plano.plano ? (
-                          <span className="rounded-full bg-[#0b6fd6] px-3 py-1 text-sm font-semibold text-white">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b6fd6] px-3 py-1 text-sm font-semibold text-white">
+                            <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" />
                             Escolhido
                           </span>
                         ) : null}
                       </div>
                       <div className="mt-5">
-                        <p className="text-sm font-semibold uppercase tracking-wide text-zinc-600">
+                        <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-600">
+                          <FontAwesomeIcon icon={faMoneyBillWave} aria-hidden="true" />
                           Mensalidade
                         </p>
                         <p className="mt-1 text-3xl font-bold text-[#12324a]">
@@ -2340,19 +2412,40 @@ export function FormularioNegociacao({
                           onClick={() => selecionarPlano(plano.plano)}
                           className="rounded-lg border border-[#0b6fd6] px-3 py-2 text-base font-semibold text-[#0b6fd6] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          {planoSelecionado === plano.plano
-                            ? "Plano selecionado"
-                            : "Escolher este plano"}
+                          {planoSelecionado === plano.plano ? (
+                            <>
+                              <FontAwesomeIcon
+                                icon={faCircleCheck}
+                                className="mr-2"
+                                aria-hidden="true"
+                              />
+                              Plano selecionado
+                            </>
+                          ) : (
+                            "Escolher este plano"
+                          )}
                         </button>
                       </div>
                       <p className="mt-3 text-base font-medium text-zinc-800">
+                        <FontAwesomeIcon
+                          icon={faTag}
+                          className="mr-1.5 text-zinc-500"
+                          aria-hidden="true"
+                        />
                         Adesão{" "}
                         <span className="font-bold text-[#12324a]">
                           {formatarReais(plano.adesao_final_centavos)}
                         </span>
                       </p>
                       <div className="mt-5 border-t border-zinc-100 pt-4">
-                        <h4 className="text-base font-semibold text-zinc-950">Serviços inclusos</h4>
+                        <h4 className="flex items-center gap-2 text-base font-semibold text-zinc-950">
+                          <FontAwesomeIcon
+                            icon={faListCheck}
+                            className="text-[#0b6fd6]"
+                            aria-hidden="true"
+                          />
+                          Serviços inclusos
+                        </h4>
                         <ul className="mt-2 max-h-56 space-y-3 overflow-y-auto text-base leading-relaxed text-zinc-700">
                           {plano.servicos.map((servico) => (
                             <li key={servico.id} className="flex gap-2">
@@ -2365,7 +2458,14 @@ export function FormularioNegociacao({
                         </ul>
                       </div>
                       <div className="mt-5 border-t border-zinc-100 pt-4">
-                        <h4 className="text-base font-semibold text-zinc-950">Adicionais</h4>
+                        <h4 className="flex items-center gap-2 text-base font-semibold text-zinc-950">
+                          <FontAwesomeIcon
+                            icon={faTag}
+                            className="text-[#0b6fd6]"
+                            aria-hidden="true"
+                          />
+                          Adicionais
+                        </h4>
                         {plano.adicionais.length > 0 ? (
                           <div className="mt-2 space-y-2">
                             {plano.adicionais.map((adicional) => (
@@ -2401,7 +2501,14 @@ export function FormularioNegociacao({
                         )}
                       </div>
                       <label className="mt-4 block text-base font-semibold text-zinc-800">
-                        Adesão combinada
+                        <span className="flex items-center gap-2">
+                          <FontAwesomeIcon
+                            icon={faMoneyBillWave}
+                            className="text-[#0b6fd6]"
+                            aria-hidden="true"
+                          />
+                          Adesão combinada
+                        </span>
                         <span className="mt-1 flex items-center rounded-xl border border-zinc-200 bg-white focus-within:border-[#0b6fd6] focus-within:ring-2 focus-within:ring-[#0b6fd6]/20">
                           <span className="pl-3 text-base font-semibold text-[#12324a]">R$</span>
                           <input
@@ -2446,7 +2553,14 @@ export function FormularioNegociacao({
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-zinc-50 p-4">
                   <div>
-                    <p className="text-base font-semibold text-zinc-950">Participação por evento</p>
+                    <p className="flex items-center gap-2 text-base font-semibold text-zinc-950">
+                      <FontAwesomeIcon
+                        icon={faShieldHalved}
+                        className="text-[#0b6fd6]"
+                        aria-hidden="true"
+                      />
+                      Participação por evento
+                    </p>
                     <p className="mt-1 text-sm text-zinc-600">
                       Valor aplicado em caso de evento coberto.
                     </p>
@@ -2503,6 +2617,7 @@ export function FormularioNegociacao({
                   }
                   className="rounded-xl border border-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-[#0b6fd6] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
+                  <FontAwesomeIcon icon={faFloppyDisk} className="mr-2" aria-hidden="true" />
                   {rascunhoStatusAtual === "salvando"
                     ? "Salvando..."
                     : rascunhoStatusAtual === "salvo"
@@ -2523,6 +2638,7 @@ export function FormularioNegociacao({
                   }
                   className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
+                  <FontAwesomeIcon icon={faArrowRight} className="mr-2" aria-hidden="true" />
                   {enviando
                     ? "Gravando..."
                     : recalculando || ajustesPendentes

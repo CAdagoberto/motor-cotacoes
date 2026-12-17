@@ -8,8 +8,6 @@ export default async function RegionaisPage() {
 
   return (
     <TabelaConfig
-      titulo="Regionais"
-      descricao="Estados atendidos por cada regional."
       colunas={["Regional", "Estados"]}
       linhas={regionais.map((item) => [item.nome, item.ufs.join(", ")])}
     />

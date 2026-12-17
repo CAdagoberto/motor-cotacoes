@@ -8,8 +8,6 @@ export default async function UsuariosPage() {
 
   return (
     <TabelaConfig
-      titulo="Usuários"
-      descricao="Contas com acesso ao sistema e o perfil de cada uma."
       colunas={["E-mail", "Perfil"]}
       linhas={usuarios.map((item) => [item.email, item.perfil])}
     />

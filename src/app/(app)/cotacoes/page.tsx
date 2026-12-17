@@ -12,12 +12,6 @@ export default async function CotacoesPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-3xl font-semibold text-zinc-950">Histórico e propostas</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Cada cotação abre o retrato gravado, sem recalcular o motor.
-        </p>
-      </div>
       <section className="overflow-hidden rounded-3xl bg-white shadow-sm">
         {cotacoes.length === 0 ? (
           <p className="p-5 text-sm text-zinc-600">Nenhuma cotação gravada para esta conta.</p>

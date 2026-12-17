@@ -7,9 +7,22 @@ import type {
   NegociacaoFunil,
 } from "../models/negociacao";
 
-type CotacaoRelacionada = { id: string; numero: number };
+type CotacaoRelacionada = {
+  id: string;
+  numero: number;
+  status: "ok" | "fora_da_tabela";
+};
 
-type NegociacaoRow = Omit<NegociacaoFunil, "cliente" | "cotacao_id"> & {
+type NegociacaoRow = Omit<
+  NegociacaoFunil,
+  | "cliente"
+  | "cotacao_id"
+  | "cotacao_numero"
+  | "cotacao_status"
+  | "rascunho_id"
+  | "aguardando_plano"
+  | "plano_selecionado_pendente"
+> & {
   cliente: ClienteNegociacao | ClienteNegociacao[] | null;
   cotacoes: CotacaoRelacionada[] | null;
 };
@@ -20,6 +33,8 @@ function mapearNegociacao(row: NegociacaoRow): NegociacaoFunil {
   return {
     ...negociacao,
     cotacao_id: ultimaCotacao?.id ?? null,
+    cotacao_numero: ultimaCotacao?.numero ?? null,
+    cotacao_status: ultimaCotacao?.status ?? null,
     cliente: Array.isArray(cliente) ? (cliente[0] ?? null) : cliente,
   };
 }
@@ -60,7 +75,7 @@ export class SupabaseNegociacaoRepository {
     const { data, error } = await this.client
       .from("negociacoes")
       .select(
-        "id, etapa, placa, tipo, marca, modelo, ano_modelo, valor_fipe_centavos, base, uf, criado_em, atualizado_em, cliente:clientes(id, nome, celular, email), cotacoes(id, numero)",
+        "id, etapa, placa, tipo, marca, modelo, ano_modelo, valor_fipe_centavos, base, uf, criado_em, atualizado_em, cliente:clientes(id, nome, celular, email), cotacoes(id, numero, status)",
       )
       .eq("usuario_id", usuarioId)
       .order("atualizado_em", { ascending: false })

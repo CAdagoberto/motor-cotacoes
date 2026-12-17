@@ -9,8 +9,6 @@ export default async function AdicionaisPage() {
 
   return (
     <TabelaConfig
-      titulo="Adicionais"
-      descricao="Serviços extras e o preço atual de cada um."
       colunas={["Adicional", "Preço"]}
       linhas={adicionais.map((item) => [item.nome, formatarReais(item.preco_centavos)])}
     />

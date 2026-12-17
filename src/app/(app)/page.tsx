@@ -10,13 +10,7 @@ import { criarCotacaoHistoryController } from "@/modules/cotacoes/services/cotac
 export default function InicioPage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold text-zinc-950">Início</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Acompanhe as cotações do dia e comece uma nova negociação.
-          </p>
-        </div>
+      <div className="flex justify-end">
         <Link
           href="/negociacoes/nova"
           className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0b6fd6] px-4 py-2 text-sm font-semibold text-white"
@@ -83,9 +77,9 @@ async function ResumoInicio() {
                   <Link href={`/cotacoes/${item.id}`} className="font-medium text-zinc-900">
                     Cotação nº {item.numero}
                   </Link>
-                  <p className="text-xs text-zinc-500">{formatarDataHora(item.criado_em)}</p>
+                  <p className="text-sm text-zinc-500">{formatarDataHora(item.criado_em)}</p>
                 </div>
-                <span className="text-xs font-medium text-zinc-600">
+                <span className="text-sm font-medium text-zinc-600">
                   {item.status === "ok" ? "Com planos" : "Fora da tabela"}
                 </span>
               </li>

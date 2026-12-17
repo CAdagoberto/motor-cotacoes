@@ -8,8 +8,6 @@ export default async function TabelasPage() {
 
   return (
     <TabelaConfig
-      titulo="Tabelas de preços"
-      descricao="Vigência e quantidade de faixas de cada tabela."
       colunas={["Tabela", "Regional", "Vigente de", "Vigente até", "Faixas"]}
       linhas={tabelas.map((item) => [
         item.nome,

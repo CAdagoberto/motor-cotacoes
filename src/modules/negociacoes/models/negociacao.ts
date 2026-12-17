@@ -21,6 +21,8 @@ export type NegociacaoFunil = {
   id: string;
   etapa: EtapaFunil;
   cotacao_id: string | null;
+  cotacao_numero?: number | null;
+  cotacao_status?: "ok" | "fora_da_tabela" | null;
   placa: string | null;
   tipo: CotacaoInput["tipo"] | null;
   marca: string | null;
@@ -34,6 +36,7 @@ export type NegociacaoFunil = {
   cliente: ClienteNegociacao | null;
   rascunho_id?: string | null;
   aguardando_plano?: boolean;
+  plano_selecionado_pendente?: boolean;
 };
 
 export type DadosLeadNegociacao = {

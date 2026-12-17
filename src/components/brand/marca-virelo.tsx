@@ -51,7 +51,7 @@ export function MarcaVirelo({
           {MARCA.nome}
         </p>
         {tamanho === "md" ? (
-          <p className={`text-xs ${tom === "escuro" ? "text-white/70" : "text-zinc-500"}`}>
+          <p className={`text-sm ${tom === "escuro" ? "text-white/70" : "text-zinc-500"}`}>
             {MARCA.slogan}
           </p>
         ) : null}

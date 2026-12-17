@@ -159,7 +159,7 @@ export function ListaRascunhosNegociacao() {
                   ? ` · Plano: ${rascunho.dados.planoSelecionado}`
                   : ""}
               </p>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-sm text-zinc-500">
                 Atualizado em {new Date(rascunho.atualizadoEm).toLocaleString("pt-BR")}
               </p>
             </div>

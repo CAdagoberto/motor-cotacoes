@@ -91,7 +91,7 @@ export function PropostaPublica({
         <header className="sticky top-0 z-30 border-b border-white/70 bg-white/90 shadow-sm backdrop-blur print:static print:border-0 print:bg-white print:shadow-none print:backdrop-blur-none">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <MarcaVirelo tamanho="sm" />
-            <span className="rounded-full border border-zinc-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-zinc-700">
+            <span className="rounded-full border border-zinc-200 bg-white/80 px-3 py-1.5 text-sm font-medium text-zinc-700">
               Proposta · {nomeVeiculo}
             </span>
           </div>
@@ -121,7 +121,7 @@ export function PropostaPublica({
 
           <section className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm backdrop-blur sm:p-6 print:break-inside-avoid print:rounded-xl print:border print:border-zinc-200 print:bg-white print:shadow-none print:backdrop-blur-none">
             <div className="relative z-10 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <p className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
                 Veículo cotado
               </p>
               <h2 className="mt-1 text-xl font-bold text-[#102744] sm:text-2xl">
@@ -210,7 +210,7 @@ export function PropostaPublica({
                       {servico.nome}
                     </span>
                     {servico.detalhe ? (
-                      <span className="mt-0.5 block text-xs text-zinc-600">
+                      <span className="mt-0.5 block text-sm text-zinc-600">
                         {servico.detalhe}
                       </span>
                     ) : null}
@@ -248,7 +248,7 @@ export function PropostaPublica({
             </section>
           ) : null}
 
-          <footer className="pb-6 text-center text-xs text-zinc-500">
+          <footer className="pb-6 text-center text-sm text-zinc-500">
             {MARCA.nome}
           </footer>
         </div>

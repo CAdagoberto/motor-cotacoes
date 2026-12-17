@@ -8,8 +8,6 @@ export default async function BasesPage() {
 
   return (
     <TabelaConfig
-      titulo="Bases"
-      descricao="Regionais habilitadas em cada base de venda."
       colunas={["Base", "Público", "Regionais"]}
       linhas={bases.map((item) => [item.nome, item.publico, item.regionais.join(", ")])}
     />

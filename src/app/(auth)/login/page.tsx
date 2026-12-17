@@ -68,7 +68,7 @@ export default function LoginPage() {
           <MarcaVirelo empilhada />
           <form className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
             <label className="group relative flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-[#0b6fd6] before:opacity-0 focus-within:border-[#0b6fd6] focus-within:before:opacity-100">
-              <span className="px-4 pt-2 text-xs font-medium text-zinc-500 group-focus-within:text-[#0b6fd6]">
+              <span className="px-4 pt-2 text-sm font-medium text-zinc-500 group-focus-within:text-[#0b6fd6]">
                 E-mail
               </span>
               <input
@@ -82,7 +82,7 @@ export default function LoginPage() {
               />
             </label>
             <label className="group relative flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-[#0b6fd6] before:opacity-0 focus-within:border-[#0b6fd6] focus-within:before:opacity-100">
-              <span className="px-4 pt-2 text-xs font-medium text-zinc-500 group-focus-within:text-[#0b6fd6]">
+              <span className="px-4 pt-2 text-sm font-medium text-zinc-500 group-focus-within:text-[#0b6fd6]">
                 Senha
               </span>
               <input

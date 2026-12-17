@@ -8,8 +8,6 @@ export default async function PlanosPage() {
 
   return (
     <TabelaConfig
-      titulo="Planos"
-      descricao="Planos disponíveis e as regionais em que cada um vale."
       colunas={["Plano", "Tipo", "Regionais"]}
       linhas={planos.map((item) => [item.nome, item.tipo_veiculo, item.regionais.join(", ")])}
     />

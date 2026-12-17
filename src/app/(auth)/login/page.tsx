@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRightToBracket, faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { FundoLogosVirelo } from "@/components/brand/fundo-logos-virelo";
@@ -9,7 +8,6 @@ import { MarcaVirelo } from "@/components/brand/marca-virelo";
 import { MARCA } from "@/config/brand";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -30,14 +28,14 @@ export default function LoginPage() {
 
       if (!resposta.ok) {
         setErro(corpo.error?.message ?? "Não foi possível entrar.");
+        setEnviando(false);
         return;
       }
 
-      router.push("/");
-      router.refresh();
+      window.location.assign("/");
+      return;
     } catch {
       setErro("Não foi possível entrar.");
-    } finally {
       setEnviando(false);
     }
   }

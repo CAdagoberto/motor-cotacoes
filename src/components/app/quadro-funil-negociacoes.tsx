@@ -71,11 +71,23 @@ export function QuadroFunilNegociacoes({
 }: {
   negociacoes: NegociacaoFunil[];
 }) {
+  const assinaturaIniciais = iniciais
+    .map(
+      (item) =>
+        `${item.id}:${item.etapa}:${item.atualizado_em}:${item.cotacao_id ?? ""}:${item.rascunho_id ?? ""}`,
+    )
+    .join("|");
+  const [assinatura, setAssinatura] = useState(assinaturaIniciais);
   const [negociacoes, setNegociacoes] = useState(iniciais);
   const [salvandoId, setSalvandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [etapaSobrevoada, setEtapaSobrevoada] = useState<EtapaFunil | null>(null);
+
+  if (assinaturaIniciais !== assinatura) {
+    setAssinatura(assinaturaIniciais);
+    setNegociacoes(iniciais);
+  }
 
   async function alterarEtapa(id: string, etapa: EtapaFunil) {
     const atual = negociacoes.find((negociacao) => negociacao.id === id);

@@ -5,6 +5,12 @@ import {
 } from "../../models/negociacao-rascunho";
 
 const RASCUNHO: DadosNegociacaoRascunho = {
+  clienteNome: "Ana Silva",
+  clienteCelular: "(11) 99999-1234",
+  clienteEmail: "ana@example.com",
+  clienteId: "",
+  negociacaoId: "",
+  placa: "ABC1D23",
   data: "2026-12-16",
   base: "base-1",
   uf: "SP",
@@ -23,6 +29,25 @@ const RASCUNHO: DadosNegociacaoRascunho = {
 describe("parseNegociacaoRascunho", () => {
   it("aceita o formulário parcialmente preenchido", () => {
     expect(parseNegociacaoRascunho(RASCUNHO)).toEqual(RASCUNHO);
+  });
+
+  it("recupera rascunhos antigos sem dados do cliente", () => {
+    const rascunhoAntigo: Record<string, unknown> = { ...RASCUNHO };
+    delete rascunhoAntigo.clienteNome;
+    delete rascunhoAntigo.clienteCelular;
+    delete rascunhoAntigo.clienteEmail;
+    delete rascunhoAntigo.clienteId;
+    delete rascunhoAntigo.negociacaoId;
+    delete rascunhoAntigo.placa;
+
+    expect(parseNegociacaoRascunho(rascunhoAntigo)).toMatchObject({
+      clienteNome: "",
+      clienteCelular: "",
+      clienteEmail: "",
+      clienteId: "",
+      negociacaoId: "",
+      placa: "",
+    });
   });
 
   it("recusa tipo de veículo e cupom não suportados", () => {

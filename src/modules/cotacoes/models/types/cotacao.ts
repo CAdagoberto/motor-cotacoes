@@ -2,7 +2,15 @@ import type { TipoVeiculo } from "./catalogo";
 
 export type CupomPercentual = 5 | 10 | 15;
 
+export type ClienteCotacao = {
+  nome: string;
+  celular: string;
+  email: string;
+};
+
 export type CotacaoInput = {
+  cliente?: ClienteCotacao;
+  placa?: string;
   data: string;
   base: string;
   uf?: string;

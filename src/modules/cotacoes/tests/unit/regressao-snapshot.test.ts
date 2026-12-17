@@ -20,8 +20,17 @@ describe("regressão do snapshot oficial", () => {
     const cotacoes = new MemoriaCotacaoRepository();
     const service = new CotacaoService(new MemoriaCatalogoRepository(catalogo), cotacoes);
     const autor = { id: "user-a", nome: "Ana" };
+    const entrada = {
+      ...caso.entrada,
+      placa: "ABC1D23",
+      cliente: {
+        nome: "Ana Silva",
+        celular: "(11) 99999-1234",
+        email: "ana@example.com",
+      },
+    };
 
-    const confirmacao = await service.confirmar(caso.entrada, autor);
+    const confirmacao = await service.confirmar(entrada, autor);
     expect(confirmacao.registro).not.toBeNull();
     if (!confirmacao.registro || confirmacao.resultado.status !== "ok") {
       throw new Error("P01 deveria ter sido persistido.");
@@ -45,7 +54,7 @@ describe("regressão do snapshot oficial", () => {
     faixa.mensalidades.principal = 1;
     catalogo.servicos[0].nome = "Serviço alterado";
 
-    const parsed = parseCotacaoInput(caso.entrada);
+    const parsed = parseCotacaoInput(entrada);
     if (!parsed.ok) {
       throw new Error(parsed.mensagem);
     }

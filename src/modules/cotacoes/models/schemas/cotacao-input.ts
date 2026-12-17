@@ -1,4 +1,4 @@
-import type { CupomPercentual, CotacaoInput } from "../types/cotacao";
+import type { ClienteCotacao, CupomPercentual, CotacaoInput } from "../types/cotacao";
 import type { TipoVeiculo } from "../types/catalogo";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -7,6 +7,10 @@ const CUPONS: CupomPercentual[] = [5, 10, 15];
 
 export type ParseInputResult =
   | { ok: true; value: CotacaoInput }
+  | { ok: false; mensagem: string };
+
+type ClienteParseResult =
+  | { ok: true; value?: ClienteCotacao }
   | { ok: false; mensagem: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -19,6 +23,43 @@ function isNonEmptyString(value: unknown): value is string {
 
 function isInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
+}
+
+function parseCliente(value: unknown, obrigatorio: boolean): ClienteParseResult {
+  if (value === undefined) {
+    return obrigatorio
+      ? { ok: false, mensagem: "Informe nome, celular e e-mail do cliente." }
+      : { ok: true };
+  }
+
+  if (!isRecord(value)) {
+    return { ok: false, mensagem: "Os dados do cliente são inválidos." };
+  }
+
+  if (
+    !isNonEmptyString(value.nome) ||
+    !isNonEmptyString(value.celular) ||
+    !isNonEmptyString(value.email)
+  ) {
+    return { ok: false, mensagem: "Informe nome, celular e e-mail do cliente." };
+  }
+
+  const nome = value.nome.trim();
+  const celular = value.celular.trim();
+  const email = value.email.trim();
+  const digitosCelular = celular.replace(/\D/g, "");
+
+  if (nome.length > 120) {
+    return { ok: false, mensagem: "O nome do cliente deve ter até 120 caracteres." };
+  }
+  if (celular.length > 30 || digitosCelular.length < 10 || digitosCelular.length > 15) {
+    return { ok: false, mensagem: "Informe um celular válido para o cliente." };
+  }
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, mensagem: "Informe um e-mail válido para o cliente." };
+  }
+
+  return { ok: true, value: { nome, celular, email } };
 }
 
 function isValidDate(value: string): boolean {
@@ -85,9 +126,34 @@ function parseAdesoes(
   return { ok: true, value: adesoes };
 }
 
-export function parseCotacaoInput(raw: unknown): ParseInputResult {
+export function parseCotacaoInput(
+  raw: unknown,
+  options: { clienteObrigatorio?: boolean; identificacaoVeiculoObrigatoria?: boolean } = {},
+): ParseInputResult {
   if (!isRecord(raw)) {
     return { ok: false, mensagem: "A solicitação precisa ser um objeto." };
+  }
+
+  const cliente = parseCliente(raw.cliente, options.clienteObrigatorio ?? false);
+  if (!cliente.ok) {
+    return cliente;
+  }
+
+  if (options.identificacaoVeiculoObrigatoria && !isNonEmptyString(raw.placa)) {
+    return { ok: false, mensagem: "A placa do veículo é obrigatória." };
+  }
+
+  let placa: string | undefined;
+  if (raw.placa !== undefined && raw.placa !== null) {
+    if (typeof raw.placa !== "string") {
+      return { ok: false, mensagem: "A placa do veículo é inválida." };
+    }
+    if (raw.placa.trim()) {
+      placa = raw.placa.replace(/[\s-]/g, "").toUpperCase();
+      if (!/^(?:[A-Z]{3}\d{4}|[A-Z]{3}\d[A-Z0-9]\d{2})$/.test(placa)) {
+        return { ok: false, mensagem: "Informe uma placa válida, no formato ABC1D23." };
+      }
+    }
   }
 
   if (typeof raw.data !== "string" || !isValidDate(raw.data)) {
@@ -110,6 +176,13 @@ export function parseCotacaoInput(raw: unknown): ParseInputResult {
 
   if (!isNonEmptyString(raw.marca) || !isNonEmptyString(raw.modelo)) {
     return { ok: false, mensagem: "Marca e modelo são obrigatórios." };
+  }
+
+  if (
+    options.identificacaoVeiculoObrigatoria &&
+    (raw.ano_modelo === undefined || raw.ano_modelo === null)
+  ) {
+    return { ok: false, mensagem: "O ano do modelo é obrigatório." };
   }
 
   if (raw.ano_modelo !== undefined && raw.ano_modelo !== null) {
@@ -153,6 +226,8 @@ export function parseCotacaoInput(raw: unknown): ParseInputResult {
   return {
     ok: true,
     value: {
+      ...(cliente.value ? { cliente: cliente.value } : {}),
+      ...(placa ? { placa } : {}),
       data: raw.data,
       base: raw.base.trim(),
       uf,

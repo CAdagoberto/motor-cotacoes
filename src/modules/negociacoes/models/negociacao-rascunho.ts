@@ -4,6 +4,12 @@ export type EtapaNegociacao = "dados" | "planos";
 export type CupomNegociacao = "" | "5" | "10" | "15";
 
 export type DadosNegociacaoRascunho = {
+  clienteNome: string;
+  clienteCelular: string;
+  clienteEmail: string;
+  clienteId: string;
+  negociacaoId: string;
+  placa: string;
   data: string;
   base: string;
   uf: string;
@@ -80,8 +86,20 @@ export function parseNegociacaoRascunho(value: unknown): DadosNegociacaoRascunho
   const cupons: CupomNegociacao[] = ["", "5", "10", "15"];
   const adicionaisSelecionados = parseAdicionais(value.adicionaisSelecionados);
   const adesoes = parseAdesoes(value.adesoes);
+  const clienteNome = value.clienteNome ?? "";
+  const clienteCelular = value.clienteCelular ?? "";
+  const clienteEmail = value.clienteEmail ?? "";
+  const clienteId = value.clienteId ?? "";
+  const negociacaoId = value.negociacaoId ?? "";
+  const placa = value.placa ?? "";
 
   if (
+    !isText(clienteNome, 120) ||
+    !isText(clienteCelular, 30) ||
+    !isText(clienteEmail, 254) ||
+    !isText(clienteId, 36) ||
+    !isText(negociacaoId, 36) ||
+    !isText(placa, 7) ||
     !isText(value.data, 20) ||
     !isText(value.base, 120) ||
     !isText(value.uf, 4) ||
@@ -102,6 +120,12 @@ export function parseNegociacaoRascunho(value: unknown): DadosNegociacaoRascunho
   }
 
   return {
+    clienteNome,
+    clienteCelular,
+    clienteEmail,
+    clienteId,
+    negociacaoId,
+    placa,
     data: value.data,
     base: value.base,
     uf: value.uf,

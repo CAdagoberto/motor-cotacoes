@@ -5,3 +5,11 @@ export {
   type EtapaNegociacao,
   type NegociacaoRascunho,
 } from "./models/negociacao-rascunho";
+export {
+  ETAPAS_FUNIL,
+  type ClienteNegociacao,
+  type DadosLeadNegociacao,
+  type EtapaFunil,
+  type NegociacaoFunil,
+} from "./models/negociacao";
+export { SupabaseNegociacaoRepository } from "./repositories/supabase-negociacao.repository";

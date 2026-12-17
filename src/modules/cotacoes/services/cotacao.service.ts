@@ -28,11 +28,15 @@ export class CotacaoService {
     autor: ResponsavelCotacao,
     clienteId?: string | null,
     chaveIdempotencia?: string,
+    negociacaoId?: string | null,
   ): Promise<{
     resultado: CotacaoResult;
     registro: CotacaoPersistida | null;
   }> {
-    const parsed = parseCotacaoInput(input);
+    const parsed = parseCotacaoInput(input, {
+      clienteObrigatorio: true,
+      identificacaoVeiculoObrigatoria: true,
+    });
     if (!parsed.ok) {
       return {
         resultado: {
@@ -53,6 +57,7 @@ export class CotacaoService {
       const registro = await this.cotacaoRepository.confirmar({
         autor,
         clienteId,
+        negociacaoId,
         dataComercial: parsed.value.data,
         snapshot: montarSnapshotPersistido(parsed.value, resultado),
         chaveIdempotencia,

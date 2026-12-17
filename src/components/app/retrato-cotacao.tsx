@@ -9,6 +9,7 @@ import { AcoesPropostaPublica } from "./acoes-proposta-publica";
 
 export function RetratoCotacao({ registro }: { registro: CotacaoPersistida }) {
   const resultado = registro.snapshot.resultado;
+  const cliente = registro.snapshot.entrada.cliente;
   const codigo = gerarCodigoProposta(registro);
   const planoSelecionado = obterPlanoSelecionadoParaProposta(resultado);
 
@@ -26,10 +27,34 @@ export function RetratoCotacao({ registro }: { registro: CotacaoPersistida }) {
           Código da cotação: {codigo}
         </p>
       </header>
+      {cliente ? (
+        <section className="rounded-3xl bg-white p-5 shadow-sm">
+          <h2 className="text-base font-semibold text-zinc-950">Dados do cliente</h2>
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-zinc-500">Nome</dt>
+              <dd className="font-medium text-zinc-900">{cliente.nome}</dd>
+            </div>
+            <div>
+              <dt className="text-zinc-500">Celular</dt>
+              <dd className="font-medium text-zinc-900">{cliente.celular}</dd>
+            </div>
+            <div>
+              <dt className="text-zinc-500">E-mail</dt>
+              <dd className="font-medium text-zinc-900">{cliente.email}</dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <p className="text-sm text-zinc-600">
           {registro.snapshot.entrada.marca} {registro.snapshot.entrada.modelo} ·{" "}
-          {registro.snapshot.entrada.tipo} · FIPE{" "}
+          {registro.snapshot.entrada.tipo}
+          {registro.snapshot.entrada.placa ? ` · Placa ${registro.snapshot.entrada.placa}` : ""}
+          {registro.snapshot.entrada.ano_modelo
+            ? ` · Ano-modelo ${registro.snapshot.entrada.ano_modelo}`
+            : ""}{" "}
+          · FIPE{" "}
           {formatarReais(registro.snapshot.entrada.valor_fipe_centavos)}
         </p>
         {resultado.status === "fora_da_tabela" ? (

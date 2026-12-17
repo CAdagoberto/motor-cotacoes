@@ -41,6 +41,7 @@ export type FiltroHistorico = {
 export type NovaCotacaoPersistida = {
   autor: ResponsavelCotacao;
   clienteId?: string | null;
+  negociacaoId?: string | null;
   dataComercial: string;
   snapshot: SnapshotCotacaoPersistido;
   chaveIdempotencia?: string;

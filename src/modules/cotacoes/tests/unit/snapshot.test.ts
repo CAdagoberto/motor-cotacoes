@@ -20,6 +20,89 @@ const entrada = {
 const autor = { id: "vendedor.teste", nome: "vendedor.teste" };
 
 describe("R26 snapshot imutável", () => {
+  it("valida e preserva os dados do cliente no snapshot", () => {
+    const cliente = {
+      nome: " Ana Silva ",
+      celular: "(11) 99999-1234",
+      email: " ana@example.com ",
+    };
+    const parsed = parseCotacaoInput(
+      { ...entrada, cliente },
+      { clienteObrigatorio: true },
+    );
+
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+
+    const snapshot = montarSnapshotPersistido(
+      parsed.value,
+      cotar(parsed.value, catalogoOficial),
+    );
+
+    expect(snapshot.entrada.cliente).toEqual({
+      nome: "Ana Silva",
+      celular: "(11) 99999-1234",
+      email: "ana@example.com",
+    });
+  });
+
+  it("exige dados válidos do cliente ao confirmar uma cotação", () => {
+    expect(parseCotacaoInput(entrada, { clienteObrigatorio: true })).toMatchObject({
+      ok: false,
+      mensagem: "Informe nome, celular e e-mail do cliente.",
+    });
+    expect(
+      parseCotacaoInput(
+        {
+          ...entrada,
+          cliente: {
+            nome: "Ana Silva",
+            celular: "(11) 123",
+            email: "email-inválido",
+          },
+        },
+        { clienteObrigatorio: true },
+      ),
+    ).toMatchObject({
+      ok: false,
+      mensagem: "Informe um celular válido para o cliente.",
+    });
+  });
+
+  it("normaliza placas antigas e Mercosul, mas exige placa e ano-modelo ao confirmar", () => {
+    const cliente = {
+      nome: "Ana Silva",
+      celular: "(11) 99999-1234",
+      email: "ana@example.com",
+    };
+    const opcoes = {
+      clienteObrigatorio: true,
+      identificacaoVeiculoObrigatoria: true,
+    };
+
+    expect(
+      parseCotacaoInput({ ...entrada, cliente, placa: "abc-1234" }, opcoes),
+    ).toMatchObject({ ok: true, value: { placa: "ABC1234", ano_modelo: 2018 } });
+    expect(
+      parseCotacaoInput({ ...entrada, cliente, placa: "abc-1d23" }, opcoes),
+    ).toMatchObject({ ok: true, value: { placa: "ABC1D23" } });
+    expect(parseCotacaoInput({ ...entrada, cliente, placa: "" }, opcoes)).toMatchObject({
+      ok: false,
+      mensagem: "A placa do veículo é obrigatória.",
+    });
+    expect(
+      parseCotacaoInput(
+        { ...entrada, cliente, placa: "ABC1D23", ano_modelo: undefined },
+        opcoes,
+      ),
+    ).toMatchObject({
+      ok: false,
+      mensagem: "O ano do modelo é obrigatório.",
+    });
+  });
+
   it("preserva a cotação mesmo depois que a tabela comercial muda", async () => {
     const catalogo = clonarCatalogo();
     const parsed = parseCotacaoInput(entrada);

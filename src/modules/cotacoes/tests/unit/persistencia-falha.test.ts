@@ -34,6 +34,12 @@ describe("P09 falha de persistência", () => {
     await expect(
       service.confirmar(
         {
+          placa: "ABC1D23",
+          cliente: {
+            nome: "Ana Silva",
+            celular: "(11) 99999-1234",
+            email: "ana@example.com",
+          },
           data: "2026-12-14",
           base: "ligados-internos",
           uf: "SP",

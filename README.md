@@ -40,8 +40,11 @@ A tela `/login` autentica o vendedor. Sem sessão, gravar cotação e consultar 
 - `POST /api/auth/login` inicia a sessão.
 - `POST /api/auth/logout` encerra a sessão.
 - `GET /api/auth/session` devolve o usuário autenticado.
+- `GET /api/clientes?q=...` busca clientes do usuário por nome, celular ou e-mail.
+- `POST /api/negociacoes` cria um lead; `PATCH /api/negociacoes/[id]` atualiza um lead ainda sem cotação.
+- `PATCH /api/negociacoes/[id]/etapa` move uma negociação entre Novo lead, Cotação, Em negociação, Venda e Perdida.
 - `POST /api/cotacoes` calcula a cotação em memória.
-- `POST /api/cotacoes/confirmar` calcula e grava o snapshot. Exige usuário autenticado. Aceita `Idempotency-Key` ou `chave_idempotencia`.
+- `POST /api/cotacoes/confirmar` calcula e grava o snapshot, vinculando-o a `cliente_id` e `negociacao_id`. Exige usuário autenticado. Aceita `Idempotency-Key` ou `chave_idempotencia`.
 - `GET /api/cotacoes` lista o histórico do usuário autenticado. Filtros: `status`, `motivo`, `de`, `ate`, `data_inicial`, `data_final`, `pagina`, `limite`.
 - `GET /api/cotacoes/[id]` consulta pelo identificador, somente se a cotação pertencer ao usuário.
 - `GET /api/cotacoes/numero/[numero]` consulta pelo número sequencial, com a mesma restrição.
@@ -49,6 +52,8 @@ A tela `/login` autentica o vendedor. Sem sessão, gravar cotação e consultar 
 
 Se a gravação falhar, a API informa que a cotação não foi persistida.
 
-O contrato de cálculo segue o playbook: `data`, `base`, `uf`, `tipo`, `marca`, `modelo`, `ano_modelo`, `valor_fipe_centavos`, `plano`, `adicionais`, `adesoes` e `cupom_pct`.
+O contrato de cálculo segue o playbook: `data`, `base`, `uf`, `tipo`, `marca`, `modelo`, `placa`, `ano_modelo`, `valor_fipe_centavos`, `plano`, `adicionais`, `adesoes` e `cupom_pct`. A placa e o ano-modelo são obrigatórios ao criar/confirmar uma negociação; cálculos isolados continuam aceitando entradas antigas sem esses campos.
 
 A consulta do histórico lê o snapshot gravado e não executa o motor de novo.
+
+Para habilitar cadastro de clientes e etapas persistidas, aplique também `supabase/migrations/202612160007_clientes_funil.sql`.

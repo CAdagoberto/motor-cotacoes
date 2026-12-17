@@ -36,6 +36,7 @@ export class CotacaoController {
     autor: ResponsavelCotacao,
     clienteId?: string | null,
     chaveIdempotencia?: string,
+    negociacaoId?: string | null,
   ): Promise<CotacaoHttpResponse> {
     if (!autor.id.trim()) {
       throw new AppError("UNAUTHORIZED", "É necessário estar autenticado.", 401);
@@ -46,6 +47,7 @@ export class CotacaoController {
       autor,
       clienteId,
       chaveIdempotencia,
+      negociacaoId,
     );
     return {
       status: confirmacao.resultado.status === "erro" ? 400 : 201,

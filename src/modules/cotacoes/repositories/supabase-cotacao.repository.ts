@@ -59,6 +59,7 @@ export class SupabaseCotacaoRepository implements CotacaoRepository {
       p_cliente_id: entrada.clienteId ?? null,
       p_snapshot: entrada.snapshot,
       p_chave_idempotencia: entrada.chaveIdempotencia ?? null,
+      ...(entrada.negociacaoId ? { p_negociacao_id: entrada.negociacaoId } : {}),
     });
 
     if (error || !data) {

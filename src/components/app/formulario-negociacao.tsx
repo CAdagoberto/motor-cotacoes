@@ -106,6 +106,7 @@ function percentualParaCupom(cupom: CupomPercentual | null): CupomSelecionado {
 function payloadDoRascunho(dados: DadosNegociacaoRascunho): PayloadNegociacao {
   const anoInformado = dados.ano.match(/^\d{4}/)?.[0] ?? dados.ano.trim();
   const entrada: PayloadNegociacao = {
+    placa: dados.placa,
     data: dados.data,
     base: dados.base,
     uf: dados.uf,
@@ -115,6 +116,17 @@ function payloadDoRascunho(dados: DadosNegociacaoRascunho): PayloadNegociacao {
     ano_modelo: dados.ano.trim() ? Number(anoInformado) : undefined,
     valor_fipe_centavos: reaisParaCentavos(dados.valor),
   };
+  if (
+    dados.clienteNome.trim() &&
+    dados.clienteCelular.trim() &&
+    dados.clienteEmail.trim()
+  ) {
+    entrada.cliente = {
+      nome: dados.clienteNome,
+      celular: dados.clienteCelular,
+      email: dados.clienteEmail,
+    };
+  }
   if (dados.planoSelecionado) {
     entrada.plano = dados.planoSelecionado;
   }
@@ -528,6 +540,18 @@ export function FormularioNegociacao({
   idRascunhoInicial,
 }: FormularioNegociacaoProps) {
   const router = useRouter();
+  const [clienteNome, setClienteNome] = useState("");
+  const [clienteCelular, setClienteCelular] = useState("");
+  const [clienteEmail, setClienteEmail] = useState("");
+  const [clienteId, setClienteId] = useState("");
+  const [negociacaoId, setNegociacaoId] = useState("");
+  const [buscaCliente, setBuscaCliente] = useState("");
+  const [clientesEncontrados, setClientesEncontrados] = useState<
+    { id: string; nome: string; celular: string; email: string }[]
+  >([]);
+  const [buscandoClientes, setBuscandoClientes] = useState(false);
+  const [clientesBuscados, setClientesBuscados] = useState(false);
+  const [placa, setPlaca] = useState("");
   const [data, setData] = useState(dataPadrao);
   const [base, setBase] = useState(bases[0]?.id ?? "");
   const [uf, setUf] = useState(ufs[0] ?? "");
@@ -576,6 +600,7 @@ export function FormularioNegociacao({
   const [assinaturaRascunhoSalva, setAssinaturaRascunhoSalva] = useState<string | null>(null);
   const valorEditadoManualmente = useRef(false);
   const requisicaoAjusteId = useRef(0);
+  const buscaClienteRequestId = useRef(0);
   const dadosRascunhoRef = useRef<DadosNegociacaoRascunho | null>(null);
   const filaSalvamentoRascunhoRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -584,6 +609,7 @@ export function FormularioNegociacao({
     const anoInformado = ano.match(/^\d{4}/)?.[0] ?? ano.trim();
     const anoModelo = ano.trim() ? Number(anoInformado) : undefined;
     const entrada: PayloadNegociacao = {
+      placa,
       data,
       base,
       uf,
@@ -593,6 +619,13 @@ export function FormularioNegociacao({
       ano_modelo: anoModelo,
       valor_fipe_centavos: valorFipe,
     };
+    if (clienteNome.trim() && clienteCelular.trim() && clienteEmail.trim()) {
+      entrada.cliente = {
+        nome: clienteNome,
+        celular: clienteCelular,
+        email: clienteEmail,
+      };
+    }
     if (planoSelecionado) {
       entrada.plano = planoSelecionado;
     }
@@ -629,6 +662,10 @@ export function FormularioNegociacao({
     adesoes,
     ano,
     base,
+    clienteCelular,
+    clienteEmail,
+    clienteNome,
+    placa,
     cupomSelecionado,
     data,
     marca,
@@ -640,6 +677,12 @@ export function FormularioNegociacao({
   ]);
   const dadosRascunho = useMemo<DadosNegociacaoRascunho>(
     () => ({
+      clienteNome,
+      clienteCelular,
+      clienteEmail,
+      clienteId,
+      negociacaoId,
+      placa,
       data,
       base,
       uf,
@@ -659,6 +702,12 @@ export function FormularioNegociacao({
       adesoes,
       ano,
       base,
+      clienteCelular,
+      clienteEmail,
+      clienteNome,
+      clienteId,
+      negociacaoId,
+      placa,
       cupomSelecionado,
       data,
       etapa,
@@ -672,6 +721,10 @@ export function FormularioNegociacao({
   );
   const rascunhoTemConteudo = Boolean(
     etapa === "planos" ||
+    clienteNome.trim() ||
+    clienteCelular.trim() ||
+    clienteEmail.trim() ||
+      placa.trim() ||
       marca.trim() ||
       modelo.trim() ||
       ano.trim() ||
@@ -870,6 +923,13 @@ export function FormularioNegociacao({
         setRascunhoId(rascunho.id);
         setRascunhoAtualizadoEm(rascunho.atualizadoEm);
         setAssinaturaRascunhoSalva(JSON.stringify(dados));
+        setClienteNome(dados.clienteNome);
+        setClienteCelular(dados.clienteCelular);
+        setClienteEmail(dados.clienteEmail);
+        setClienteId(dados.clienteId);
+        setNegociacaoId(dados.negociacaoId);
+        setBuscaCliente(dados.clienteId ? dados.clienteNome : "");
+        setPlaca(dados.placa);
         setData(dados.data);
         setBase(dados.base);
         setUf(dados.uf);
@@ -1039,6 +1099,17 @@ export function FormularioNegociacao({
   }
 
   function limparFormularioParaNovaCotacao() {
+    buscaClienteRequestId.current += 1;
+    setBuscandoClientes(false);
+    setClienteNome("");
+    setClienteCelular("");
+    setClienteEmail("");
+    setClienteId("");
+    setNegociacaoId("");
+    setBuscaCliente("");
+    setClientesEncontrados([]);
+    setClientesBuscados(false);
+    setPlaca("");
     setData(dataPadrao);
     setBase(bases[0]?.id ?? "");
     setUf(ufs[0] ?? "");
@@ -1058,6 +1129,102 @@ export function FormularioNegociacao({
     setBuscandoValorFipe(false);
     setErroFipe(null);
     valorEditadoManualmente.current = false;
+  }
+
+  async function buscarClientes() {
+    const termo = buscaCliente.trim();
+    if (termo.length < 2) {
+      setErro("Digite pelo menos 2 caracteres para buscar um cliente.");
+      return;
+    }
+
+    const requestId = ++buscaClienteRequestId.current;
+    setBuscandoClientes(true);
+    setErro(null);
+    try {
+      const resposta = await fetch(`/api/clientes?q=${encodeURIComponent(termo)}`);
+      const corpo = (await resposta.json()) as {
+        clientes?: { id: string; nome: string; celular: string; email: string }[];
+        error?: { message?: string };
+      };
+      if (!resposta.ok) {
+        throw new Error(corpo.error?.message ?? "Não foi possível buscar os clientes.");
+      }
+      if (requestId !== buscaClienteRequestId.current) {
+        return;
+      }
+      setClientesEncontrados(corpo.clientes ?? []);
+      setClientesBuscados(true);
+    } catch (error) {
+      if (requestId !== buscaClienteRequestId.current) {
+        return;
+      }
+      setErro(error instanceof Error ? error.message : "Não foi possível buscar os clientes.");
+    } finally {
+      if (requestId === buscaClienteRequestId.current) {
+        setBuscandoClientes(false);
+      }
+    }
+  }
+
+  function selecionarCliente(cliente: {
+    id: string;
+    nome: string;
+    celular: string;
+    email: string;
+  }) {
+    buscaClienteRequestId.current += 1;
+    setBuscandoClientes(false);
+    setErro(null);
+    setClienteId(cliente.id);
+    setClienteNome(cliente.nome);
+    setClienteCelular(cliente.celular);
+    setClienteEmail(cliente.email);
+    setBuscaCliente(cliente.nome);
+    setClientesEncontrados([]);
+    setClientesBuscados(false);
+  }
+
+  function limparClienteSelecionado() {
+    buscaClienteRequestId.current += 1;
+    setBuscandoClientes(false);
+    setClienteId("");
+    setClienteNome("");
+    setClienteCelular("");
+    setClienteEmail("");
+    setBuscaCliente("");
+    setClientesEncontrados([]);
+    setClientesBuscados(false);
+  }
+
+  async function persistirLead(): Promise<{ id: string; clienteId: string }> {
+    buscaClienteRequestId.current += 1;
+    setBuscandoClientes(false);
+    const resposta = await fetch(
+      negociacaoId ? `/api/negociacoes/${negociacaoId}` : "/api/negociacoes",
+      {
+        method: negociacaoId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cliente_id: clienteId || null, cotacao: payload }),
+      },
+    );
+    const corpo = (await resposta.json()) as {
+      negociacao?: { id: string; cliente_id: string };
+      error?: { message?: string };
+    };
+    if (!resposta.ok || !corpo.negociacao) {
+      throw new Error(corpo.error?.message ?? "Não foi possível salvar o lead.");
+    }
+
+    setNegociacaoId(corpo.negociacao.id);
+    setClienteId(corpo.negociacao.cliente_id);
+    setBuscaCliente(clienteNome);
+    setClientesEncontrados([]);
+    setClientesBuscados(false);
+    return {
+      id: corpo.negociacao.id,
+      clienteId: corpo.negociacao.cliente_id,
+    };
   }
 
   function marcarAjustesPendentes() {
@@ -1177,6 +1344,14 @@ export function FormularioNegociacao({
     setErro(null);
     setResultado(null);
 
+    if (!clienteNome.trim() || !clienteCelular.trim() || !clienteEmail.trim()) {
+      setErro("Informe o nome, celular e e-mail do cliente.");
+      return;
+    }
+    if (!/^(?:[A-Z]{3}\d{4}|[A-Z]{3}\d[A-Z0-9]\d{2})$/.test(placa)) {
+      setErro("Informe uma placa válida, no formato ABC1D23.");
+      return;
+    }
     if (!base) {
       setErro("Selecione uma base.");
       return;
@@ -1190,15 +1365,18 @@ export function FormularioNegociacao({
       return;
     }
     if (
-      payload.ano_modelo !== undefined &&
-      (!Number.isInteger(payload.ano_modelo) || payload.ano_modelo < 1900 || payload.ano_modelo > 2100)
+      payload.ano_modelo === undefined ||
+      !Number.isInteger(payload.ano_modelo) ||
+      payload.ano_modelo < 1900 ||
+      payload.ano_modelo > 2100
     ) {
-      setErro("Informe um ano de modelo válido.");
+      setErro("Informe um ano-modelo válido.");
       return;
     }
 
     setEnviando(true);
     try {
+      await persistirLead();
       const resposta = await fetch("/api/cotacoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1225,8 +1403,8 @@ export function FormularioNegociacao({
       }
       setAjustesPendentes(false);
       setEtapa("planos");
-    } catch {
-      setErro("Não foi possível cotar agora.");
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível cotar agora.");
     } finally {
       setEnviando(false);
     }
@@ -1235,6 +1413,11 @@ export function FormularioNegociacao({
   async function confirmar() {
     if (ajustesPendentes || recalculando) {
       setErro("Atualize os valores antes de gerar a cotação.");
+      return;
+    }
+    if (!clienteNome.trim() || !clienteCelular.trim() || !clienteEmail.trim()) {
+      setErro("Informe o nome, celular e e-mail do cliente.");
+      setEtapa("dados");
       return;
     }
     if (adesaoInvalida) {
@@ -1250,13 +1433,18 @@ export function FormularioNegociacao({
     setEnviando(true);
     setErro(null);
     try {
+      const lead = await persistirLead();
       const resposta = await fetch("/api/cotacoes/confirmar", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Idempotency-Key": crypto.randomUUID(),
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          cotacao: payload,
+          cliente_id: lead.clienteId,
+          negociacao_id: lead.id,
+        }),
       });
       const corpo = (await resposta.json()) as {
         registro?: { id: string; numero: number } | null;
@@ -1289,8 +1477,8 @@ export function FormularioNegociacao({
         );
       }
       setEtapa("conclusao");
-    } catch {
-      setErro("A cotação não foi gravada.");
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "A cotação não foi gravada.");
     } finally {
       setEnviando(false);
     }
@@ -1451,6 +1639,133 @@ export function FormularioNegociacao({
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.8fr)]">
           <form onSubmit={cotar} className="space-y-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
         <fieldset className="min-w-0 space-y-4">
+          <legend className="text-lg font-semibold text-zinc-950">Dados do cliente</legend>
+              <div className="rounded-2xl bg-blue-50/70 p-4">
+                <label
+                  htmlFor="buscar-cliente"
+                  className="block text-sm font-medium text-zinc-800"
+                >
+                  Buscar cliente cadastrado por nome, celular ou e-mail
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    id="buscar-cliente"
+                    value={buscaCliente}
+                    disabled={enviando}
+                    onChange={(event) => {
+                      buscaClienteRequestId.current += 1;
+                      setBuscandoClientes(false);
+                      setBuscaCliente(event.target.value);
+                      setClientesBuscados(false);
+                      setClientesEncontrados([]);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        void buscarClientes();
+                      }
+                    }}
+                    maxLength={100}
+                    placeholder="Digite para buscar"
+                    className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void buscarClientes()}
+                    disabled={buscandoClientes || enviando}
+                    className="rounded-xl bg-[#0b6fd6] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {buscandoClientes ? "Buscando..." : "Buscar"}
+                  </button>
+                </div>
+                {clienteId ? (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-zinc-700">
+                      Cliente vinculado: <strong>{clienteNome}</strong>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={limparClienteSelecionado}
+                      className="text-xs font-semibold text-[#0b6fd6] hover:underline"
+                    >
+                      Trocar cliente
+                    </button>
+                  </div>
+                ) : null}
+                {clientesEncontrados.length > 0 ? (
+                  <ul className="mt-3 max-h-52 space-y-1 overflow-y-auto">
+                    {clientesEncontrados.map((cliente) => (
+                      <li key={cliente.id}>
+                        <button
+                          type="button"
+                          onClick={() => selecionarCliente(cliente)}
+                          className="w-full rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-blue-100"
+                        >
+                          <span className="block font-semibold text-zinc-900">{cliente.nome}</span>
+                          <span className="mt-0.5 block text-xs text-zinc-600">
+                            {cliente.celular} · {cliente.email}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {!buscandoClientes &&
+                clientesBuscados &&
+                !clienteId &&
+                buscaCliente.trim().length >= 2 &&
+                clientesEncontrados.length === 0 ? (
+                  <p className="mt-2 text-xs text-zinc-600">
+                    Nenhum resultado exibido. Use os campos abaixo para informar um novo cliente.
+                  </p>
+                ) : null}
+              </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-base font-medium text-zinc-700">
+              Nome completo
+              <input
+                type="text"
+                autoComplete="name"
+                value={clienteNome}
+                onChange={(event) => setClienteNome(event.target.value)}
+                readOnly={Boolean(clienteId)}
+                maxLength={120}
+                placeholder="Nome do cliente"
+                className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-base font-normal text-zinc-950"
+                required
+              />
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
+              Celular
+              <input
+                type="tel"
+                autoComplete="tel"
+                value={clienteCelular}
+                onChange={(event) => setClienteCelular(event.target.value)}
+                readOnly={Boolean(clienteId)}
+                maxLength={30}
+                placeholder="(11) 99999-9999"
+                className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-base font-normal text-zinc-950"
+                required
+              />
+            </label>
+            <label className="block text-base font-medium text-zinc-700 sm:col-span-2">
+              E-mail
+              <input
+                type="email"
+                autoComplete="email"
+                value={clienteEmail}
+                onChange={(event) => setClienteEmail(event.target.value)}
+                readOnly={Boolean(clienteId)}
+                maxLength={254}
+                placeholder="cliente@exemplo.com"
+                className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-base font-normal text-zinc-950"
+                required
+              />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="min-w-0 space-y-4">
           <legend className="text-lg font-semibold text-zinc-950">Dados da cotação</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-base font-medium text-zinc-700">
@@ -1526,6 +1841,23 @@ export function FormularioNegociacao({
           <legend className="text-lg font-semibold text-zinc-950">Dados do veículo</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-base font-medium text-zinc-700">
+              Placa
+              <input
+                type="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                value={placa}
+                onChange={(event) => {
+                  limparResultadoAnterior();
+                  setPlaca(event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 7));
+                }}
+                maxLength={7}
+                placeholder="ABC1D23"
+                className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-base font-normal text-zinc-950"
+                required
+              />
+            </label>
+            <label className="block text-base font-medium text-zinc-700">
               Marca
               <CampoAutocomplete
                 id="fipe-marca"
@@ -1566,6 +1898,7 @@ export function FormularioNegociacao({
                 onChange={alterarAno}
                 inputMode="numeric"
                 placeholder="Digite ou selecione o ano"
+                required
               />
               {carregandoAnos ? (
                 <span className="mt-1 block text-sm font-normal text-zinc-500">

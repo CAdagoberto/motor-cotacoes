@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { formatarDataHora } from "@/lib/format";
 import { CartaoRascunhoNegociacao } from "@/components/app/cartao-rascunho-negociacao";
+import { QuadroFunilNegociacoes } from "@/components/app/quadro-funil-negociacoes";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { obterUsuarioAutenticado } from "@/modules/auth";
-import { criarCotacaoHistoryController } from "@/modules/cotacoes/services/cotacao.factory";
+import { ETAPAS_FUNIL, SupabaseNegociacaoRepository } from "@/modules/negociacoes";
 
 export default function FunilPage() {
   return (
@@ -13,7 +14,7 @@ export default function FunilPage() {
         <div>
           <h1 className="text-3xl font-semibold text-zinc-950">Funil</h1>
           <p className="mt-1 text-sm text-zinc-600">
-            As cotações gravadas aparecem aqui até o funil comercial completo entrar.
+            Acompanhe cada negociação e atualize sua etapa comercial.
           </p>
         </div>
         <Link
@@ -34,67 +35,25 @@ export default function FunilPage() {
 async function ConteudoFunil() {
   await connection();
   const usuario = await obterUsuarioAutenticado();
-  const controller = criarCotacaoHistoryController();
-  const { body: cotacoes } = await controller.listar(usuario.id, { limite: 50 });
-  const comPlanos = cotacoes.filter((item) => item.status === "ok");
-  const foraDaTabela = cotacoes.filter((item) => item.status === "fora_da_tabela");
-
-  return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <section className="rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="font-semibold text-zinc-950">Com planos</h2>
-        <ListaFunil itens={comPlanos} />
-      </section>
-      <section className="rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="font-semibold text-zinc-950">Fora da tabela</h2>
-        <ListaFunil itens={foraDaTabela} />
-      </section>
-    </div>
-  );
+  const repository = new SupabaseNegociacaoRepository(createAdminClient());
+  const negociacoes = await repository.listarPorUsuario(usuario.id);
+  return <QuadroFunilNegociacoes negociacoes={negociacoes} />;
 }
 
 function CarregandoFunil() {
   return (
     <div
-      aria-label="Carregando cotações"
+      aria-label="Carregando negociações"
       aria-busy="true"
-      className="grid gap-4 md:grid-cols-2"
+      className="grid gap-3 md:grid-cols-5"
     >
-      {[0, 1].map((coluna) => (
-        <section key={coluna} className="space-y-4 rounded-3xl bg-white p-5 shadow-sm">
+      {ETAPAS_FUNIL.map((etapa) => (
+        <section key={etapa} className="space-y-4 rounded-3xl bg-white p-5 shadow-sm">
           <div className="h-5 w-28 animate-pulse rounded bg-zinc-200" />
           <div className="h-16 animate-pulse rounded-2xl bg-zinc-100" />
           <div className="h-16 animate-pulse rounded-2xl bg-zinc-100" />
         </section>
       ))}
     </div>
-  );
-}
-
-function ListaFunil({
-  itens,
-}: {
-  itens: { id: string; numero: number; criado_em: string }[];
-}) {
-  if (itens.length === 0) {
-    return <p className="mt-3 text-sm text-zinc-600">Nenhuma cotação nesta coluna.</p>;
-  }
-
-  return (
-    <ul className="mt-3 space-y-2">
-      {itens.map((item) => (
-        <li key={item.id}>
-          <Link
-            href={`/cotacoes/${item.id}`}
-            className="block rounded-2xl border border-zinc-200 px-3 py-2 text-sm hover:border-[#0b6fd6]"
-          >
-            Cotação nº {item.numero}
-            <span className="mt-1 block text-xs text-zinc-500">
-              {formatarDataHora(item.criado_em)}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }

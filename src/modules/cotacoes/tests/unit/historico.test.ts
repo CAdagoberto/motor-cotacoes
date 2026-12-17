@@ -146,4 +146,38 @@ describe("histórico de cotações", () => {
     expect(foraDaTabela).toHaveLength(1);
     expect(foraDaTabela[0]?.motivo).toBe("nao_coberto");
   });
+
+  it("monta o resumo do painel com identificação e plano pendente", async () => {
+    const repositorio = new MemoriaCotacaoRepository();
+    await repositorio.confirmar({
+      autor: autorA,
+      dataComercial: "2026-12-14",
+      snapshot: snapshotDe({
+        cliente: {
+          nome: "Ana Cliente",
+          celular: "(11) 99999-1234",
+          email: "ana@example.com",
+        },
+        data: "2026-12-14",
+        base: "ligados-internos",
+        uf: "SP",
+        tipo: "carro",
+        marca: "Hyundai",
+        modelo: "Creta Attitude 1.6 16V Flex Aut.",
+        ano_modelo: 2018,
+        valor_fipe_centavos: 7_782_900,
+      }),
+    });
+
+    const [cotacao] = await repositorio.listarPainel(autorA.id, 8);
+
+    expect(cotacao).toMatchObject({
+      cliente_nome: "Ana Cliente",
+      marca: "Hyundai",
+      modelo: "Creta Attitude 1.6 16V Flex Aut.",
+      ano_modelo: 2018,
+      plano_pendente: true,
+    });
+    expect(cotacao?.regiao).toBeTruthy();
+  });
 });

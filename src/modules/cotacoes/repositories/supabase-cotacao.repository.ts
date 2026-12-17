@@ -1,11 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   CotacaoPersistida,
+  CotacaoPainelResumo,
   CotacaoResumo,
   FiltroHistorico,
   NovaCotacaoPersistida,
   SnapshotCotacaoPersistido,
 } from "../models/types/historico";
+import { projetarCotacaoParaPainel } from "../domain/resumo-painel";
 import type { CotacaoRepository } from "./cotacao.repository";
 
 type CotacaoRow = {
@@ -144,5 +146,25 @@ export class SupabaseCotacaoRepository implements CotacaoRepository {
     }
 
     return ((data ?? []) as Array<Omit<CotacaoRow, "snapshot">>).map(mapearResumo);
+  }
+
+  async listarPainel(
+    responsavelId: string,
+    limite: number,
+  ): Promise<CotacaoPainelResumo[]> {
+    const { data, error } = await this.client
+      .from("cotacoes")
+      .select(`${RESUMO_COLUNAS}, snapshot`)
+      .eq("autor_id", responsavelId)
+      .order("numero", { ascending: false })
+      .limit(limite);
+
+    if (error) {
+      throw new Error("Falha ao carregar o resumo das últimas cotações.");
+    }
+
+    return ((data ?? []) as CotacaoRow[])
+      .map(mapearRegistro)
+      .map(projetarCotacaoParaPainel);
   }
 }

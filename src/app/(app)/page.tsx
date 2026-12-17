@@ -2,8 +2,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus } from "@fortawesome/free-solid-svg-icons";
-import { dataComercialHoje, formatarDataHora } from "@/lib/format";
+import {
+  faCalendarDays,
+  faCircleCheck,
+  faPlus,
+  faTriangleExclamation,
+} from "@fortawesome/free-solid-svg-icons";
+import { TabelaUltimasCotacoes } from "@/components/app/tabela-ultimas-cotacoes";
+import { dataComercialHoje } from "@/lib/format";
 import { obterUsuarioAutenticado } from "@/modules/auth";
 import { criarCotacaoHistoryController } from "@/modules/cotacoes/services/cotacao.factory";
 
@@ -32,11 +38,10 @@ async function ResumoInicio() {
   const controller = criarCotacaoHistoryController();
   const hoje = dataComercialHoje();
   const [todas, doDia] = await Promise.all([
-    controller.listar(usuario.id, { limite: 8 }),
+    controller.listarPainel(usuario.id),
     controller.listar(usuario.id, { dataInicial: hoje, dataFinal: hoje, limite: 100 }),
   ]);
 
-  const recentes = todas.body;
   const cotacoesHoje = doDia.body;
   const comPlano = cotacoesHoje.filter((item) => item.status === "ok").length;
   const foraDaTabela = cotacoesHoje.filter((item) => item.status === "fora_da_tabela").length;
@@ -45,48 +50,33 @@ async function ResumoInicio() {
     <>
       <section className="grid gap-4 md:grid-cols-3">
         <article className="rounded-3xl bg-[#0b6fd6] p-5 text-white">
-          <p className="text-sm text-white/80">Cotações de hoje</p>
+          <p className="flex items-center gap-2 text-sm text-white/80">
+            <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" />
+            Cotações de hoje
+          </p>
           <p className="mt-3 text-4xl font-semibold">{cotacoesHoje.length}</p>
         </article>
         <article className="rounded-3xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-zinc-500">Com plano disponível</p>
+          <p className="flex items-center gap-2 text-sm text-zinc-500">
+            <FontAwesomeIcon icon={faCircleCheck} className="text-emerald-600" aria-hidden="true" />
+            Com plano disponível
+          </p>
           <p className="mt-3 text-4xl font-semibold text-zinc-950">{comPlano}</p>
         </article>
         <article className="rounded-3xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-zinc-500">Fora da tabela</p>
+          <p className="flex items-center gap-2 text-sm text-zinc-500">
+            <FontAwesomeIcon
+              icon={faTriangleExclamation}
+              className="text-amber-600"
+              aria-hidden="true"
+            />
+            Fora da tabela
+          </p>
           <p className="mt-3 text-4xl font-semibold text-zinc-950">{foraDaTabela}</p>
         </article>
       </section>
 
-      <section className="rounded-3xl bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-zinc-950">Últimas cotações</h2>
-          <Link href="/cotacoes" className="text-sm font-medium text-[#0b6fd6]">
-            Ver histórico
-          </Link>
-        </div>
-        {recentes.length === 0 ? (
-          <p className="mt-4 text-sm text-zinc-600">
-            Nenhuma cotação gravada ainda. Abra uma nova negociação para começar.
-          </p>
-        ) : (
-          <ul className="mt-4 divide-y divide-zinc-100">
-            {recentes.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-3 py-3">
-                <div>
-                  <Link href={`/cotacoes/${item.id}`} className="font-medium text-zinc-900">
-                    Cotação nº {item.numero}
-                  </Link>
-                  <p className="text-sm text-zinc-500">{formatarDataHora(item.criado_em)}</p>
-                </div>
-                <span className="text-sm font-medium text-zinc-600">
-                  {item.status === "ok" ? "Com planos" : "Fora da tabela"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <TabelaUltimasCotacoes cotacoes={todas.body} />
     </>
   );
 }

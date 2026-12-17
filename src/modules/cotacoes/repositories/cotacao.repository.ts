@@ -1,5 +1,6 @@
 import type {
   CotacaoPersistida,
+  CotacaoPainelResumo,
   CotacaoResumo,
   FiltroHistorico,
   NovaCotacaoPersistida,
@@ -10,4 +11,5 @@ export interface CotacaoRepository {
   buscarPorId(id: string): Promise<CotacaoPersistida | null>;
   buscarPorNumero(numero: number): Promise<CotacaoPersistida | null>;
   listar(filtro?: FiltroHistorico): Promise<CotacaoResumo[]>;
+  listarPainel(responsavelId: string, limite: number): Promise<CotacaoPainelResumo[]>;
 }

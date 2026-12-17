@@ -1,6 +1,8 @@
 import { motivoDoResultado } from "../domain/persistencia";
+import { projetarCotacaoParaPainel } from "../domain/resumo-painel";
 import type {
   CotacaoPersistida,
+  CotacaoPainelResumo,
   CotacaoResumo,
   FiltroHistorico,
   NovaCotacaoPersistida,
@@ -103,5 +105,13 @@ export class MemoriaCotacaoRepository implements CotacaoRepository {
         status: item.status,
         motivo: item.motivo,
       }));
+  }
+
+  async listarPainel(responsavelId: string, limite: number): Promise<CotacaoPainelResumo[]> {
+    return [...this.registros.values()]
+      .filter((registro) => registro.autor.id === responsavelId)
+      .sort((a, b) => b.numero - a.numero)
+      .slice(0, limite)
+      .map(projetarCotacaoParaPainel);
   }
 }

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { AppError } from "@/lib/errors/app-error";
 import { MemoriaCatalogoRepository } from "../../repositories/memoria-catalogo.repository";
 import type { CotacaoRepository } from "../../repositories/cotacao.repository";
-import type { CotacaoPersistida, CotacaoResumo } from "../../models/types/historico";
+import type {
+  CotacaoPainelResumo,
+  CotacaoPersistida,
+  CotacaoResumo,
+} from "../../models/types/historico";
 import { CotacaoService } from "../../services/cotacao.service";
 import { catalogoOficial } from "../fixtures/catalogo-oficial";
 
@@ -20,6 +24,10 @@ class RepositorioQueFalha implements CotacaoRepository {
   }
 
   async listar(): Promise<CotacaoResumo[]> {
+    return [];
+  }
+
+  async listarPainel(): Promise<CotacaoPainelResumo[]> {
     return [];
   }
 }

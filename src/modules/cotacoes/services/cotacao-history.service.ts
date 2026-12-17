@@ -2,6 +2,7 @@ import { AppError } from "@/lib/errors/app-error";
 import type { CotacaoRepository } from "../repositories/cotacao.repository";
 import type {
   CotacaoPersistida,
+  CotacaoPainelResumo,
   CotacaoResumo,
   FiltroHistorico,
 } from "../models/types/historico";
@@ -18,6 +19,10 @@ export class CotacaoHistoryService {
       ...filtro,
       responsavelId: usuarioId,
     });
+  }
+
+  async listarPainel(usuarioId: string): Promise<CotacaoPainelResumo[]> {
+    return this.cotacaoRepository.listarPainel(usuarioId, 8);
   }
 
   async buscarPorId(usuarioId: string, id: string): Promise<CotacaoPersistida> {

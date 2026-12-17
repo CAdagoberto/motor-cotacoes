@@ -9,6 +9,11 @@ export class CotacaoHistoryController {
     return { status: 200, body: registros };
   }
 
+  async listarPainel(usuarioId: string) {
+    const registros = await this.historyService.listarPainel(usuarioId);
+    return { status: 200, body: registros };
+  }
+
   async buscarPorId(usuarioId: string, id: string) {
     const registro = await this.historyService.buscarPorId(usuarioId, id);
     return { status: 200, body: registro };

@@ -25,6 +25,15 @@ export type CotacaoPersistida = {
 
 export type CotacaoResumo = Omit<CotacaoPersistida, "snapshot">;
 
+export type CotacaoPainelResumo = CotacaoResumo & {
+  cliente_nome: string | null;
+  marca: string;
+  modelo: string;
+  ano_modelo: number | null;
+  regiao: string | null;
+  plano_pendente: boolean;
+};
+
 export type FiltroHistorico = {
   responsavelId?: string;
   clienteId?: string;

@@ -26,6 +26,7 @@ import type {
   CotacaoResult,
   CupomPercentual,
 } from "@/modules/cotacoes/models/types/cotacao";
+import type { CotacaoPersistida } from "@/modules/cotacoes/models/types/historico";
 import type {
   DadosNegociacaoRascunho,
   EtapaNegociacao,
@@ -53,6 +54,7 @@ type FormularioNegociacaoProps = {
   ufs: string[];
   dataPadrao: string;
   idRascunhoInicial?: string;
+  cotacaoParaRetomarId?: string;
 };
 
 const TIPOS_FIPE: Record<TipoVeiculo, TipoVeiculoFipe> = {
@@ -170,6 +172,17 @@ async function buscarRascunhoNoServidor(id: string): Promise<NegociacaoRascunho 
     throw new Error(corpo.error?.message ?? "Não foi possível carregar o rascunho.");
   }
   return corpo.rascunho ?? null;
+}
+
+async function buscarCotacaoNoServidor(id: string): Promise<CotacaoPersistida> {
+  const resposta = await fetch(`/api/cotacoes/${encodeURIComponent(id)}`);
+  const corpo = (await resposta.json()) as CotacaoPersistida & {
+    error?: { message?: string };
+  };
+  if (!resposta.ok) {
+    throw new Error(corpo.error?.message ?? "Não foi possível carregar a cotação.");
+  }
+  return corpo;
 }
 
 async function salvarRascunhoNoServidor(
@@ -538,6 +551,7 @@ export function FormularioNegociacao({
   ufs,
   dataPadrao,
   idRascunhoInicial,
+  cotacaoParaRetomarId,
 }: FormularioNegociacaoProps) {
   const router = useRouter();
   const [clienteNome, setClienteNome] = useState("");
@@ -568,6 +582,7 @@ export function FormularioNegociacao({
   const [linkProposta, setLinkProposta] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [etapa, setEtapa] = useState<EtapaNegociacao | "conclusao">("dados");
+  const [reabrindoCotacao, setReabrindoCotacao] = useState(false);
   const [planoSelecionado, setPlanoSelecionado] = useState("");
   const [adicionaisSelecionados, setAdicionaisSelecionados] = useState<Record<string, string[]>>({});
   const [cupomSelecionado, setCupomSelecionado] = useState<CupomSelecionado>("");
@@ -589,9 +604,13 @@ export function FormularioNegociacao({
   });
   const [erroFipe, setErroFipe] = useState<string | null>(null);
   const [rascunhoId, setRascunhoId] = useState<string | null>(null);
-  const [rascunhoCarregando, setRascunhoCarregando] = useState(Boolean(idRascunhoInicial));
+  const [rascunhoCarregando, setRascunhoCarregando] = useState(
+    Boolean(idRascunhoInicial || cotacaoParaRetomarId),
+  );
   const [rascunhoEncontrado, setRascunhoEncontrado] = useState(!idRascunhoInicial);
-  const [rascunhoPronto, setRascunhoPronto] = useState(!idRascunhoInicial);
+  const [rascunhoPronto, setRascunhoPronto] = useState(
+    !idRascunhoInicial && !cotacaoParaRetomarId,
+  );
   const [rascunhoStatus, setRascunhoStatus] = useState<
     "sem_alteracoes" | "salvando" | "salvo" | "erro"
   >("sem_alteracoes");
@@ -692,6 +711,7 @@ export function FormularioNegociacao({
       ano,
       valor,
       etapa: etapa === "planos" ? "planos" : "dados",
+      reabrindoCotacao,
       planoSelecionado,
       adicionaisSelecionados,
       cupomSelecionado,
@@ -711,6 +731,7 @@ export function FormularioNegociacao({
       cupomSelecionado,
       data,
       etapa,
+      reabrindoCotacao,
       marca,
       modelo,
       planoSelecionado,
@@ -942,6 +963,7 @@ export function FormularioNegociacao({
         setAdicionaisSelecionados(dados.adicionaisSelecionados);
         setCupomSelecionado(dados.cupomSelecionado);
         setAdesoes(dados.adesoes);
+        setReabrindoCotacao(dados.reabrindoCotacao);
         setErroRascunho(null);
         valorEditadoManualmente.current = Boolean(dados.valor);
 
@@ -993,6 +1015,105 @@ export function FormularioNegociacao({
       ativo = false;
     };
   }, [idRascunhoInicial]);
+
+  useEffect(() => {
+    if (!cotacaoParaRetomarId || idRascunhoInicial) {
+      return;
+    }
+
+    let ativo = true;
+    const cotacaoId = cotacaoParaRetomarId;
+
+    async function carregarCotacaoSemPlano() {
+      try {
+        const registro = await buscarCotacaoNoServidor(cotacaoId);
+        if (!ativo) {
+          return;
+        }
+        const entrada = registro.snapshot.entrada;
+        const resultadoSalvo = registro.snapshot.resultado;
+        const negociacaoOriginalId = registro.negociacao_id;
+        const clienteOriginalId = registro.cliente_id;
+        if (
+          registro.status !== "ok" ||
+          resultadoSalvo.status !== "ok" ||
+          entrada.plano ||
+          resultadoSalvo.dados.plano_escolhido ||
+          !negociacaoOriginalId ||
+          !clienteOriginalId
+        ) {
+          throw new Error("Esta cotação não pode ser retomada para seleção de plano.");
+        }
+        if (!entrada.cliente) {
+          throw new Error("Esta cotação não contém os dados necessários para retomar o plano.");
+        }
+
+        setClienteNome(entrada.cliente.nome);
+        setClienteCelular(entrada.cliente.celular);
+        setClienteEmail(entrada.cliente.email);
+        setClienteId(clienteOriginalId);
+        setNegociacaoId(negociacaoOriginalId);
+        setPlaca(entrada.placa ?? "");
+        setData(entrada.data);
+        setBase(entrada.base);
+        setUf(entrada.uf ?? "");
+        setTipo(entrada.tipo);
+        setMarca(entrada.marca);
+        setModelo(entrada.modelo);
+        setAno(entrada.ano_modelo?.toString() ?? "");
+        setValor(
+          formatarReaisDigitando(
+            `${Math.floor(entrada.valor_fipe_centavos / 100)},${String(
+              entrada.valor_fipe_centavos % 100,
+            ).padStart(2, "0")}`,
+          ),
+        );
+        setPlanoSelecionado("");
+        setAdicionaisSelecionados(
+          Object.fromEntries(
+            resultadoSalvo.dados.planos.map((plano) => [
+              plano.plano,
+              plano.adicionais_marcados,
+            ]),
+          ),
+        );
+        setCupomSelecionado(percentualParaCupom(resultadoSalvo.dados.cupom_pct));
+        setAdesoes(
+          Object.fromEntries(
+            Object.entries(entrada.adesoes ?? {}).map(([plano, centavos]) => [
+              plano,
+              formatarReais(centavos).replace("R$", "").trim(),
+            ]),
+          ),
+        );
+        setResultado(resultadoSalvo);
+        setReabrindoCotacao(true);
+        setEtapa("planos");
+        setAjustesPendentes(false);
+        setRascunhoStatus("sem_alteracoes");
+        setErroRascunho(null);
+        valorEditadoManualmente.current = true;
+      } catch (erroConsulta: unknown) {
+        if (ativo) {
+          setErro(
+            erroConsulta instanceof Error
+              ? erroConsulta.message
+              : "Não foi possível retomar esta cotação.",
+          );
+        }
+      } finally {
+        if (ativo) {
+          setRascunhoCarregando(false);
+          setRascunhoPronto(true);
+        }
+      }
+    }
+
+    void carregarCotacaoSemPlano();
+    return () => {
+      ativo = false;
+    };
+  }, [cotacaoParaRetomarId, idRascunhoInicial]);
 
   useEffect(() => {
     dadosRascunhoRef.current = dadosRascunho;
@@ -1106,6 +1227,7 @@ export function FormularioNegociacao({
     setClienteEmail("");
     setClienteId("");
     setNegociacaoId("");
+    setReabrindoCotacao(false);
     setBuscaCliente("");
     setClientesEncontrados([]);
     setClientesBuscados(false);
@@ -1376,7 +1498,9 @@ export function FormularioNegociacao({
 
     setEnviando(true);
     try {
-      await persistirLead();
+      if (!reabrindoCotacao) {
+        await persistirLead();
+      }
       const resposta = await fetch("/api/cotacoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1411,6 +1535,10 @@ export function FormularioNegociacao({
   }
 
   async function confirmar() {
+    if (reabrindoCotacao && !planoSelecionado) {
+      setErro("Selecione um plano antes de gravar a nova versão da cotação.");
+      return;
+    }
     if (ajustesPendentes || recalculando) {
       setErro("Atualize os valores antes de gerar a cotação.");
       return;
@@ -1433,7 +1561,12 @@ export function FormularioNegociacao({
     setEnviando(true);
     setErro(null);
     try {
-      const lead = await persistirLead();
+      if (reabrindoCotacao && (!negociacaoId || !clienteId)) {
+        throw new Error("Não foi possível localizar a negociação original desta cotação.");
+      }
+      const lead = reabrindoCotacao
+        ? { id: negociacaoId, clienteId }
+        : await persistirLead();
       const resposta = await fetch("/api/cotacoes/confirmar", {
         method: "POST",
         headers: {
@@ -1631,7 +1764,7 @@ export function FormularioNegociacao({
           role="status"
           className="rounded-3xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600 shadow-sm"
         >
-          Recuperando seu rascunho...
+          {cotacaoParaRetomarId ? "Carregando a cotação..." : "Recuperando seu rascunho..."}
         </div>
       ) : null}
 
@@ -2063,14 +2196,22 @@ export function FormularioNegociacao({
                   </p>
                 ) : null}
               </div>
-              <button
-                type="button"
-                onClick={() => setEtapa("dados")}
-                className="shrink-0 rounded-xl border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
-              >
-                Voltar aos dados
-              </button>
+              {!reabrindoCotacao ? (
+                <button
+                  type="button"
+                  onClick={() => setEtapa("dados")}
+                  className="shrink-0 rounded-xl border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
+                >
+                  Voltar aos dados
+                </button>
+              ) : null}
             </header>
+
+            {reabrindoCotacao ? (
+              <p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
+                Escolha um plano para gravar uma nova versão. A cotação original será mantida.
+              </p>
+            ) : null}
 
             {resultado.status === "ok" ? (
               <>
@@ -2085,7 +2226,7 @@ export function FormularioNegociacao({
                       <button
                         type="button"
                         aria-pressed={!planoSelecionado}
-                        disabled={ajustesBloqueados}
+                        disabled={ajustesBloqueados || reabrindoCotacao}
                         onClick={() => {
                           if (!ajustesBloqueados) {
                             setPlanoSelecionado("");
@@ -2333,13 +2474,15 @@ export function FormularioNegociacao({
             ) : null}
             <footer className="mt-6 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-between">
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setEtapa("dados")}
-                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
-                >
-                  Voltar aos dados
-                </button>
+                {!reabrindoCotacao ? (
+                  <button
+                    type="button"
+                    onClick={() => setEtapa("dados")}
+                    className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
+                  >
+                    Voltar aos dados
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={voltarAoFunil}
@@ -2384,7 +2527,9 @@ export function FormularioNegociacao({
                     ? "Gravando..."
                     : recalculando || ajustesPendentes
                       ? "Aguardando valores..."
-                      : "Gerar cotação"}
+                      : reabrindoCotacao
+                        ? "Salvar plano na nova versão"
+                        : "Gerar cotação"}
                 </button>
               ) : null}
             </footer>

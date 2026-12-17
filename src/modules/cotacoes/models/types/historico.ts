@@ -17,6 +17,7 @@ export type CotacaoPersistida = {
   data_comercial: string;
   autor: ResponsavelCotacao;
   cliente_id: string | null;
+  negociacao_id?: string | null;
   status: "ok" | "fora_da_tabela";
   motivo: MotivoForaDaTabela | null;
   snapshot: SnapshotCotacaoPersistido;

@@ -16,13 +16,14 @@ type CotacaoRow = {
   autor_id: string | null;
   autor_nome: string;
   cliente_id: string | null;
+  negociacao_id: string | null;
   status: "ok" | "fora_da_tabela";
   motivo: CotacaoPersistida["motivo"];
   snapshot: SnapshotCotacaoPersistido;
 };
 
 const RESUMO_COLUNAS =
-  "id, numero, criado_em, data_comercial, autor_id, autor_nome, cliente_id, status, motivo";
+  "id, numero, criado_em, data_comercial, autor_id, autor_nome, cliente_id, negociacao_id, status, motivo";
 
 function asDate(value: string): string {
   return value.slice(0, 10);
@@ -36,6 +37,7 @@ function mapearResumo(row: Omit<CotacaoRow, "snapshot">): CotacaoResumo {
     data_comercial: asDate(row.data_comercial),
     autor: { id: row.autor_id ?? "legado", nome: row.autor_nome },
     cliente_id: row.cliente_id,
+    negociacao_id: row.negociacao_id,
     status: row.status,
     motivo: row.motivo,
   };

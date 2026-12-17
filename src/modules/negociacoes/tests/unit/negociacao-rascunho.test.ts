@@ -20,6 +20,7 @@ const RASCUNHO: DadosNegociacaoRascunho = {
   ano: "",
   valor: "",
   etapa: "dados",
+  reabrindoCotacao: false,
   planoSelecionado: "",
   adicionaisSelecionados: {},
   cupomSelecionado: "",
@@ -48,6 +49,13 @@ describe("parseNegociacaoRascunho", () => {
       negociacaoId: "",
       placa: "",
     });
+  });
+
+  it("trata rascunhos anteriores ao modo de retomada como novas cotações", () => {
+    const rascunhoAntigo: Record<string, unknown> = { ...RASCUNHO };
+    delete rascunhoAntigo.reabrindoCotacao;
+
+    expect(parseNegociacaoRascunho(rascunhoAntigo)?.reabrindoCotacao).toBe(false);
   });
 
   it("recusa tipo de veículo e cupom não suportados", () => {

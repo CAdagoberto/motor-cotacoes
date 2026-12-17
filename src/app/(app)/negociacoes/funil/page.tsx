@@ -5,7 +5,12 @@ import { CartaoRascunhoNegociacao } from "@/components/app/cartao-rascunho-negoc
 import { QuadroFunilNegociacoes } from "@/components/app/quadro-funil-negociacoes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { obterUsuarioAutenticado } from "@/modules/auth";
-import { ETAPAS_FUNIL, SupabaseNegociacaoRepository } from "@/modules/negociacoes";
+import {
+  ETAPAS_FUNIL,
+  SupabaseNegociacaoRepository,
+  SupabaseNegociacaoRascunhoRepository,
+  type NegociacaoRascunho,
+} from "@/modules/negociacoes";
 
 export default function FunilPage() {
   return (
@@ -35,9 +40,28 @@ export default function FunilPage() {
 async function ConteudoFunil() {
   await connection();
   const usuario = await obterUsuarioAutenticado();
-  const repository = new SupabaseNegociacaoRepository(createAdminClient());
-  const negociacoes = await repository.listarPorUsuario(usuario.id);
-  return <QuadroFunilNegociacoes negociacoes={negociacoes} />;
+  const client = createAdminClient();
+  const [negociacoes, rascunhos] = await Promise.all([
+    new SupabaseNegociacaoRepository(client).listarPorUsuario(usuario.id),
+    new SupabaseNegociacaoRascunhoRepository(client).listarPorUsuario(usuario.id),
+  ]);
+  const rascunhosPorNegociacao = new Map<string, NegociacaoRascunho>();
+  for (const rascunho of rascunhos) {
+    const negociacaoId = rascunho.dados.negociacaoId;
+    if (negociacaoId && !rascunhosPorNegociacao.has(negociacaoId)) {
+      rascunhosPorNegociacao.set(negociacaoId, rascunho);
+    }
+  }
+  const negociacoesComRascunhos = negociacoes.map((negociacao) => {
+    const rascunho = rascunhosPorNegociacao.get(negociacao.id);
+    return {
+      ...negociacao,
+      rascunho_id: rascunho?.id ?? null,
+      aguardando_plano:
+        rascunho?.dados.etapa === "planos" && !rascunho.dados.planoSelecionado,
+    };
+  });
+  return <QuadroFunilNegociacoes negociacoes={negociacoesComRascunhos} />;
 }
 
 function CarregandoFunil() {

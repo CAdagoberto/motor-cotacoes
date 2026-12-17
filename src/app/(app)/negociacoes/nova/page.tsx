@@ -4,7 +4,11 @@ import { FormularioNegociacao } from "@/components/app/formulario-negociacao";
 import { dataComercialHoje } from "@/lib/format";
 import { listarBases, listarUfs } from "@/modules/configuracoes";
 
-export default function NovaNegociacaoPage() {
+type NovaNegociacaoPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default function NovaNegociacaoPage({ searchParams }: NovaNegociacaoPageProps) {
   return (
     <div className="space-y-4">
       <div>
@@ -14,21 +18,33 @@ export default function NovaNegociacaoPage() {
         </p>
       </div>
       <Suspense fallback={<CarregandoFormulario />}>
-        <DadosFormularioNegociacao />
+        <DadosFormularioNegociacao searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function DadosFormularioNegociacao() {
+async function DadosFormularioNegociacao({
+  searchParams,
+}: {
+  searchParams: NovaNegociacaoPageProps["searchParams"];
+}) {
   await connection();
-  const [bases, ufs] = await Promise.all([listarBases(), listarUfs()]);
+  const [parametros, [bases, ufs]] = await Promise.all([
+    searchParams,
+    Promise.all([listarBases(), listarUfs()]),
+  ]);
 
   return (
     <FormularioNegociacao
       bases={bases.map((base) => ({ id: base.id, nome: base.nome }))}
       ufs={ufs}
       dataPadrao={dataComercialHoje()}
+      cotacaoParaRetomarId={
+        typeof parametros.retomar_cotacao === "string"
+          ? parametros.retomar_cotacao
+          : undefined
+      }
     />
   );
 }

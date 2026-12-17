@@ -19,6 +19,7 @@ export type DadosNegociacaoRascunho = {
   ano: string;
   valor: string;
   etapa: EtapaNegociacao;
+  reabrindoCotacao: boolean;
   planoSelecionado: string;
   adicionaisSelecionados: Record<string, string[]>;
   cupomSelecionado: CupomNegociacao;
@@ -92,6 +93,7 @@ export function parseNegociacaoRascunho(value: unknown): DadosNegociacaoRascunho
   const clienteId = value.clienteId ?? "";
   const negociacaoId = value.negociacaoId ?? "";
   const placa = value.placa ?? "";
+  const reabrindoCotacao = value.reabrindoCotacao ?? false;
 
   if (
     !isText(clienteNome, 120) ||
@@ -109,6 +111,7 @@ export function parseNegociacaoRascunho(value: unknown): DadosNegociacaoRascunho
     !isText(value.modelo) ||
     !isText(value.ano, 20) ||
     !isText(value.valor, 32) ||
+    typeof reabrindoCotacao !== "boolean" ||
     typeof value.etapa !== "string" ||
     !etapas.includes(value.etapa as EtapaNegociacao) ||
     !isText(value.planoSelecionado, 120) ||
@@ -135,6 +138,7 @@ export function parseNegociacaoRascunho(value: unknown): DadosNegociacaoRascunho
     ano: value.ano,
     valor: value.valor,
     etapa: value.etapa as EtapaNegociacao,
+    reabrindoCotacao,
     planoSelecionado: value.planoSelecionado,
     adicionaisSelecionados,
     cupomSelecionado: value.cupomSelecionado as CupomNegociacao,

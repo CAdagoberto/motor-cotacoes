@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatarDataHora, formatarReais } from "@/lib/format";
 import type { CotacaoPersistida } from "@/modules/cotacoes/models/types/historico";
 import {
@@ -84,10 +85,20 @@ export function RetratoCotacao({ registro }: { registro: CotacaoPersistida }) {
             <AcoesPropostaPublica href={gerarCaminhoPropostaPublica(registro)} />
           </>
         ) : (
-          <p className="mt-1 text-sm text-zinc-600">
-            Esta cotação não tem um plano selecionado e, por isso, ainda não possui uma proposta
-            pública para compartilhar.
-          </p>
+          <div>
+            <p className="mt-1 text-sm text-zinc-600">
+              Esta cotação não tem um plano selecionado e, por isso, ainda não possui uma proposta
+              pública para compartilhar.
+            </p>
+            {registro.status === "ok" && registro.negociacao_id ? (
+              <Link
+                href={`/negociacoes/nova?retomar_cotacao=${encodeURIComponent(registro.id)}`}
+                className="mt-4 inline-flex rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+              >
+                Selecionar plano
+              </Link>
+            ) : null}
+          </div>
         )}
       </section>
     </div>

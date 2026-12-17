@@ -1,4 +1,6 @@
-export { NegociacaoRascunhoService } from "./services/negociacao-rascunho.service";
+export {
+  NegociacaoRascunhoService,
+} from "./services/negociacao-rascunho.service";
 export {
   parseNegociacaoRascunho,
   type DadosNegociacaoRascunho,
@@ -13,3 +15,4 @@ export {
   type NegociacaoFunil,
 } from "./models/negociacao";
 export { SupabaseNegociacaoRepository } from "./repositories/supabase-negociacao.repository";
+export { SupabaseNegociacaoRascunhoRepository } from "./repositories/supabase-negociacao-rascunho.repository";

@@ -32,6 +32,8 @@ export type NegociacaoFunil = {
   criado_em: string;
   atualizado_em: string;
   cliente: ClienteNegociacao | null;
+  rascunho_id?: string | null;
+  aguardando_plano?: boolean;
 };
 
 export type DadosLeadNegociacao = {

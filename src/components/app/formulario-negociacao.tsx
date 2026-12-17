@@ -11,7 +11,12 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatarReais, formatarReaisDigitando, reaisParaCentavos } from "@/lib/format";
+import {
+  formatarCelularDigitando,
+  formatarReais,
+  formatarReaisDigitando,
+  reaisParaCentavos,
+} from "@/lib/format";
 import { AcoesPropostaPublica } from "@/components/app/acoes-proposta-publica";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -969,7 +974,7 @@ export function FormularioNegociacao({
         setRascunhoAtualizadoEm(rascunho.atualizadoEm);
         setAssinaturaRascunhoSalva(JSON.stringify(dados));
         setClienteNome(dados.clienteNome);
-        setClienteCelular(dados.clienteCelular);
+        setClienteCelular(formatarCelularDigitando(dados.clienteCelular));
         setClienteEmail(dados.clienteEmail);
         setClienteId(dados.clienteId);
         setNegociacaoId(dados.negociacaoId);
@@ -1073,7 +1078,7 @@ export function FormularioNegociacao({
         }
 
         setClienteNome(entrada.cliente.nome);
-        setClienteCelular(entrada.cliente.celular);
+        setClienteCelular(formatarCelularDigitando(entrada.cliente.celular));
         setClienteEmail(entrada.cliente.email);
         setClienteId(clienteOriginalId);
         setNegociacaoId(negociacaoOriginalId);
@@ -1325,7 +1330,7 @@ export function FormularioNegociacao({
     setErro(null);
     setClienteId(cliente.id);
     setClienteNome(cliente.nome);
-    setClienteCelular(cliente.celular);
+    setClienteCelular(formatarCelularDigitando(cliente.celular));
     setClienteEmail(cliente.email);
     setBuscaCliente(cliente.nome);
     setClientesEncontrados([]);
@@ -1902,7 +1907,7 @@ export function FormularioNegociacao({
                         >
                           <span className="block font-semibold text-zinc-900">{cliente.nome}</span>
                           <span className="mt-0.5 block text-sm text-zinc-600">
-                            {cliente.celular} · {cliente.email}
+                            {formatarCelularDigitando(cliente.celular) || cliente.celular} · {cliente.email}
                           </span>
                         </button>
                       </li>
@@ -1940,7 +1945,7 @@ export function FormularioNegociacao({
                 type="tel"
                 autoComplete="tel"
                 value={clienteCelular}
-                onChange={(event) => setClienteCelular(event.target.value)}
+                onChange={(event) => setClienteCelular(formatarCelularDigitando(event.target.value))}
                 readOnly={Boolean(clienteId)}
                 maxLength={30}
                 placeholder="(11) 99999-9999"
@@ -2819,7 +2824,10 @@ export function FormularioNegociacao({
                     Celular
                   </dt>
                   <dd className="font-medium text-zinc-900">
-                    {entradaConcluida?.cliente?.celular || "Não informado"}
+                    {entradaConcluida?.cliente?.celular
+                      ? formatarCelularDigitando(entradaConcluida.cliente.celular) ||
+                        entradaConcluida.cliente.celular
+                      : "Não informado"}
                   </dd>
                 </div>
                 <div>

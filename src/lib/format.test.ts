@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { formatarReaisDigitando, reaisParaCentavos } from "./format";
+import { formatarCelularDigitando, formatarReaisDigitando, reaisParaCentavos } from "./format";
+
+describe("celular digitado", () => {
+  it("coloca o DDD entre parênteses e o hífen conforme os dígitos entram", () => {
+    expect(formatarCelularDigitando("1")).toBe("(1");
+    expect(formatarCelularDigitando("11")).toBe("(11");
+    expect(formatarCelularDigitando("119")).toBe("(11) 9");
+    expect(formatarCelularDigitando("1194112")).toBe("(11) 9411-2");
+    expect(formatarCelularDigitando("1194112590")).toBe("(11) 9411-2590");
+    expect(formatarCelularDigitando("11941125900")).toBe("(11) 94112-5900");
+    expect(formatarCelularDigitando("(11) 94112-5900")).toBe("(11) 94112-5900");
+  });
+});
 
 describe("valor FIPE digitado", () => {
   it("separa os milhares com ponto conforme os dígitos entram", () => {

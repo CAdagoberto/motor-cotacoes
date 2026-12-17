@@ -30,6 +30,29 @@ export function reaisParaCentavos(valor: string): number | null {
   return Math.round(reais * 100);
 }
 
+export function formatarCelularDigitando(bruto: string): string {
+  const digitos = bruto.replace(/\D/g, "").slice(0, 11);
+  if (!digitos) {
+    return "";
+  }
+
+  const ddd = digitos.slice(0, 2);
+  if (digitos.length <= 2) {
+    return `(${ddd}`;
+  }
+
+  const resto = digitos.slice(2);
+  if (resto.length <= 4) {
+    return `(${ddd}) ${resto}`;
+  }
+
+  if (digitos.length <= 10) {
+    return `(${ddd}) ${resto.slice(0, 4)}-${resto.slice(4)}`;
+  }
+
+  return `(${ddd}) ${resto.slice(0, 5)}-${resto.slice(5)}`;
+}
+
 export function formatarReais(centavos: number): string {
   return (centavos / 100).toLocaleString("pt-BR", {
     style: "currency",

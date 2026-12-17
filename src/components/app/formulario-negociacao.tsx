@@ -19,14 +19,22 @@ import {
   type OpcaoFipe,
   type TipoVeiculoFipe,
 } from "@/lib/fipe";
-import type { CotacaoResult } from "@/modules/cotacoes/models/types/cotacao";
+import type {
+  CotacaoInput,
+  CotacaoResult,
+  CupomPercentual,
+} from "@/modules/cotacoes/models/types/cotacao";
 
 type BaseOpcao = {
   id: string;
   nome: string;
 };
 
-type TipoVeiculo = "carro" | "moto" | "caminhao";
+type TipoVeiculo = CotacaoInput["tipo"];
+type CupomSelecionado = "" | "5" | "10" | "15";
+type PayloadNegociacao = Omit<CotacaoInput, "valor_fipe_centavos"> & {
+  valor_fipe_centavos: number | null;
+};
 
 type OpcaoSelect<T extends string> = {
   value: T;
@@ -51,8 +59,41 @@ const TIPOS_VEICULO: OpcaoSelect<TipoVeiculo>[] = [
   { value: "caminhao", label: "Caminhão" },
 ];
 
+const CUPONS: OpcaoSelect<CupomSelecionado>[] = [
+  { value: "", label: "Sem cupom" },
+  { value: "5", label: "5%" },
+  { value: "10", label: "10%" },
+  { value: "15", label: "15%" },
+];
+
 const classeSelect =
   "flex w-full items-center rounded-xl border border-zinc-200 bg-white px-3 py-2 pr-10 text-left text-base text-zinc-900 outline-none transition focus:border-[#0b6fd6] focus:ring-2 focus:ring-[#0b6fd6]/20 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400";
+
+function cupomParaPercentual(cupom: CupomSelecionado): CupomPercentual | undefined {
+  if (cupom === "5") {
+    return 5;
+  }
+  if (cupom === "10") {
+    return 10;
+  }
+  if (cupom === "15") {
+    return 15;
+  }
+  return undefined;
+}
+
+function percentualParaCupom(cupom: CupomPercentual | null): CupomSelecionado {
+  if (cupom === 5) {
+    return "5";
+  }
+  if (cupom === 10) {
+    return "10";
+  }
+  if (cupom === 15) {
+    return "15";
+  }
+  return "";
+}
 
 function mesmaOpcao(nome: string, valor: string): boolean {
   return nome.trim().toLocaleLowerCase("pt-BR") === valor.trim().toLocaleLowerCase("pt-BR");
@@ -113,6 +154,7 @@ type CampoAutocompleteProps = {
   onChange: (valor: string) => void;
   required?: boolean;
   inputMode?: "numeric" | "decimal" | "text";
+  placeholder?: string;
 };
 
 function CampoAutocomplete({
@@ -122,6 +164,7 @@ function CampoAutocomplete({
   onChange,
   required = false,
   inputMode = "text",
+  placeholder = "Digite ou selecione uma opção",
 }: CampoAutocompleteProps) {
   const [aberto, setAberto] = useState(false);
   const [indiceAtivo, setIndiceAtivo] = useState(0);
@@ -173,6 +216,7 @@ function CampoAutocomplete({
         aria-controls={idLista}
         aria-activedescendant={mostrarOpcoes ? `${id}-opcao-${indiceAtivo}` : undefined}
         value={value}
+        placeholder={placeholder}
         onChange={(event) => {
           onChange(event.target.value);
           setIndiceAtivo(0);
@@ -183,7 +227,7 @@ function CampoAutocomplete({
         onKeyDown={tratarTecla}
         autoComplete="off"
         inputMode={inputMode}
-        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base outline-none transition focus:border-[#0b6fd6] focus:ring-2 focus:ring-[#0b6fd6]/20"
+        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base outline-none placeholder:text-zinc-400 transition focus:border-[#0b6fd6] focus:ring-2 focus:ring-[#0b6fd6]/20"
         required={required}
       />
       {mostrarOpcoes ? (
@@ -222,20 +266,24 @@ function CampoAutocomplete({
 
 type CampoSelectProps<T extends string> = {
   id: string;
+  ariaLabel: string;
   value: T;
   options: OpcaoSelect<T>[];
   onChange: (valor: T) => void;
   required?: boolean;
   placeholder?: string;
+  disabled?: boolean;
 };
 
 function CampoSelect<T extends string>({
   id,
+  ariaLabel,
   value,
   options,
   onChange,
   required = false,
   placeholder = "Selecione uma opção",
+  disabled = false,
 }: CampoSelectProps<T>) {
   const [aberto, setAberto] = useState(false);
   const selecionado = options.find((opcao) => opcao.value === value);
@@ -305,8 +353,9 @@ function CampoSelect<T extends string>({
         aria-expanded={aberto}
         aria-controls={idLista}
         aria-activedescendant={aberto ? `${id}-opcao-${indiceSeguro}` : undefined}
+        aria-label={ariaLabel}
         aria-required={required}
-        disabled={options.length === 0}
+        disabled={disabled || options.length === 0}
         onClick={() => {
           if (aberto) {
             setAberto(false);
@@ -324,7 +373,7 @@ function CampoSelect<T extends string>({
         </span>
         <SetaSelect />
       </button>
-      {aberto && options.length > 0 ? (
+      {aberto && !disabled && options.length > 0 ? (
         <ul
           id={idLista}
           role="listbox"
@@ -371,6 +420,12 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   const [registroId, setRegistroId] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
+  const [planoSelecionado, setPlanoSelecionado] = useState("");
+  const [adicionaisSelecionados, setAdicionaisSelecionados] = useState<Record<string, string[]>>({});
+  const [cupomSelecionado, setCupomSelecionado] = useState<CupomSelecionado>("");
+  const [adesoes, setAdesoes] = useState<Record<string, string>>({});
+  const [ajustesPendentes, setAjustesPendentes] = useState(false);
+  const [recalculando, setRecalculando] = useState(false);
   const [marcasFipe, setMarcasFipe] = useState<OpcaoFipe[]>([]);
   const [modelosFipe, setModelosFipe] = useState<OpcaoFipe[]>([]);
   const [anosFipe, setAnosFipe] = useState<OpcaoFipe[]>([]);
@@ -380,12 +435,13 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   const [buscandoValorFipe, setBuscandoValorFipe] = useState(false);
   const [erroFipe, setErroFipe] = useState<string | null>(null);
   const valorEditadoManualmente = useRef(false);
+  const requisicaoAjusteId = useRef(0);
 
-  const payload = useMemo(() => {
+  const payload = useMemo<PayloadNegociacao>(() => {
     const valorFipe = reaisParaCentavos(valor);
     const anoInformado = ano.match(/^\d{4}/)?.[0] ?? ano.trim();
     const anoModelo = ano.trim() ? Number(anoInformado) : undefined;
-    return {
+    const entrada: PayloadNegociacao = {
       data,
       base,
       uf,
@@ -395,7 +451,60 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
       ano_modelo: anoModelo,
       valor_fipe_centavos: valorFipe,
     };
-  }, [ano, base, data, marca, modelo, tipo, uf, valor]);
+    if (planoSelecionado) {
+      entrada.plano = planoSelecionado;
+    }
+
+    const adicionais = Object.fromEntries(
+      Object.entries(adicionaisSelecionados).filter(([, ids]) => ids.length > 0),
+    );
+    if (Object.keys(adicionais).length > 0) {
+      entrada.adicionais = adicionais;
+    }
+
+    const cupomPct = cupomParaPercentual(cupomSelecionado);
+    if (cupomPct !== undefined) {
+      entrada.cupom_pct = cupomPct;
+    }
+
+    const adesoesEmCentavos: Record<string, number> = {};
+    for (const [plano, valorAdesao] of Object.entries(adesoes)) {
+      if (!valorAdesao.trim()) {
+        continue;
+      }
+      const centavos = reaisParaCentavos(valorAdesao);
+      if (centavos !== null) {
+        adesoesEmCentavos[plano] = centavos;
+      }
+    }
+    if (Object.keys(adesoesEmCentavos).length > 0) {
+      entrada.adesoes = adesoesEmCentavos;
+    }
+
+    return entrada;
+  }, [
+    adicionaisSelecionados,
+    adesoes,
+    ano,
+    base,
+    cupomSelecionado,
+    data,
+    marca,
+    modelo,
+    planoSelecionado,
+    tipo,
+    uf,
+    valor,
+  ]);
+  const adesaoInvalida = useMemo(
+    () =>
+      Object.values(adesoes).some(
+        (valorAdesao) =>
+          valorAdesao.trim().length > 0 && reaisParaCentavos(valorAdesao) === null,
+      ),
+    [adesoes],
+  );
+  const ajustesBloqueados = registroId !== null || enviando;
 
   const marcaSelecionada = useMemo(
     () => marcasFipe.find((opcao) => mesmaOpcao(opcao.name, marca)),
@@ -549,10 +658,144 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
     };
   }, [anoSelecionado, marcaSelecionada, modeloSelecionado, tipo]);
 
+  useEffect(() => {
+    if (
+      !ajustesPendentes ||
+      !resultado ||
+      resultado.status !== "ok" ||
+      registroId ||
+      adesaoInvalida
+    ) {
+      return;
+    }
+
+    let ativo = true;
+    let controlador: AbortController | null = null;
+    const requisicaoId = requisicaoAjusteId.current + 1;
+    requisicaoAjusteId.current = requisicaoId;
+
+    const temporizador = setTimeout(async () => {
+      controlador = new AbortController();
+      setRecalculando(true);
+      setErro(null);
+
+      try {
+        const resposta = await fetch("/api/cotacoes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controlador.signal,
+        });
+        const corpo = (await resposta.json()) as CotacaoResult & {
+          error?: { message?: string };
+        };
+        if (!ativo || requisicaoAjusteId.current !== requisicaoId) {
+          return;
+        }
+        if (!resposta.ok && "error" in corpo && corpo.error?.message) {
+          setErro(corpo.error.message);
+          return;
+        }
+        if (corpo.status === "erro") {
+          setErro(corpo.mensagem);
+          return;
+        }
+        if (!resposta.ok) {
+          setErro("Não foi possível atualizar os valores da cotação.");
+          return;
+        }
+
+        setResultado(corpo);
+        setAjustesPendentes(false);
+      } catch {
+        if (ativo && !controlador.signal.aborted) {
+          setErro("Não foi possível atualizar os valores da cotação.");
+        }
+      } finally {
+        if (ativo && requisicaoAjusteId.current === requisicaoId) {
+          setRecalculando(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      ativo = false;
+      clearTimeout(temporizador);
+      controlador?.abort();
+    };
+  }, [adesaoInvalida, ajustesPendentes, payload, registroId, resultado]);
+
   function limparResultadoAnterior() {
+    requisicaoAjusteId.current += 1;
     setResultado(null);
     setRegistroId(null);
     setErro(null);
+    setModalAberto(false);
+    setPlanoSelecionado("");
+    setAdicionaisSelecionados({});
+    setCupomSelecionado("");
+    setAdesoes({});
+    setAjustesPendentes(false);
+    setRecalculando(false);
+  }
+
+  function limparFormularioParaNovaCotacao() {
+    setData(dataPadrao);
+    setBase(bases[0]?.id ?? "");
+    setUf(ufs[0] ?? "");
+    if (tipo !== "carro") {
+      setTipo("carro");
+      setMarcasFipe([]);
+      setCarregandoMarcas(true);
+    }
+    setMarca("");
+    setModelo("");
+    setAno("");
+    setValor("");
+    setModelosFipe([]);
+    setAnosFipe([]);
+    setCarregandoModelos(false);
+    setCarregandoAnos(false);
+    setBuscandoValorFipe(false);
+    setErroFipe(null);
+    valorEditadoManualmente.current = false;
+  }
+
+  function marcarAjustesPendentes() {
+    requisicaoAjusteId.current += 1;
+    setRecalculando(false);
+    setAjustesPendentes(true);
+    setErro(null);
+  }
+
+  function selecionarPlano(plano: string) {
+    if (ajustesBloqueados) {
+      return;
+    }
+    setPlanoSelecionado((atual) => (atual === plano ? "" : plano));
+    marcarAjustesPendentes();
+  }
+
+  function alternarAdicional(plano: string, adicional: string) {
+    if (ajustesBloqueados) {
+      return;
+    }
+    setAdicionaisSelecionados((atuais) => {
+      const selecionados = atuais[plano] ?? [];
+      const atualizados = selecionados.includes(adicional)
+        ? selecionados.filter((item) => item !== adicional)
+        : [...selecionados, adicional];
+      return { ...atuais, [plano]: atualizados };
+    });
+    marcarAjustesPendentes();
+  }
+
+  function alterarAdesao(plano: string, valor: string) {
+    if (ajustesBloqueados) {
+      return;
+    }
+    setAdesoes((atuais) => ({ ...atuais, [plano]: valor }));
+    marcarAjustesPendentes();
   }
 
   function alterarMarca(valor: string) {
@@ -615,9 +858,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
 
   async function cotar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErro(null);
-    setResultado(null);
-    setRegistroId(null);
+    limparResultadoAnterior();
     setModalAberto(false);
 
     if (!base) {
@@ -657,6 +898,16 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
         return;
       }
       setResultado(corpo);
+      if (corpo.status === "ok") {
+        setPlanoSelecionado(corpo.dados.plano_escolhido ?? "");
+        setAdicionaisSelecionados(
+          Object.fromEntries(
+            corpo.dados.planos.map((plano) => [plano.plano, plano.adicionais_marcados]),
+          ),
+        );
+        setCupomSelecionado(percentualParaCupom(corpo.dados.cupom_pct));
+      }
+      setAjustesPendentes(false);
       setModalAberto(true);
     } catch {
       setErro("Não foi possível cotar agora.");
@@ -666,6 +917,14 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
   }
 
   async function confirmar() {
+    if (ajustesPendentes || recalculando) {
+      setErro("Atualize os valores antes de gerar a cotação.");
+      return;
+    }
+    if (adesaoInvalida) {
+      setErro("Informe um valor válido para a adesão combinada.");
+      return;
+    }
     if (payload.valor_fipe_centavos === null) {
       setErro("Informe o valor FIPE em reais.");
       return;
@@ -691,6 +950,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
         return;
       }
       setRegistroId(corpo.registro.id);
+      limparFormularioParaNovaCotacao();
     } catch {
       setErro("A cotação não foi gravada.");
     } finally {
@@ -717,10 +977,11 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 required
               />
             </label>
-            <label className="block text-base font-medium text-zinc-700">
+            <div className="block text-base font-medium text-zinc-700">
               Base
               <CampoSelect
                 id="base"
+                ariaLabel="Base"
                 value={base}
                 options={bases.map((item) => ({ value: item.id, label: item.nome }))}
                 onChange={(valorBase) => {
@@ -729,11 +990,12 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 }}
                 required
               />
-            </label>
-            <label className="block text-base font-medium text-zinc-700">
+            </div>
+            <div className="block text-base font-medium text-zinc-700">
               Estado de circulação
               <CampoSelect
                 id="uf"
+                ariaLabel="Estado de circulação"
                 value={uf}
                 options={ufs.map((item) => ({ value: item, label: item }))}
                 onChange={(valorUf) => {
@@ -742,11 +1004,12 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 }}
                 required
               />
-            </label>
-            <label className="block text-base font-medium text-zinc-700">
+            </div>
+            <div className="block text-base font-medium text-zinc-700">
               Tipo
               <CampoSelect
                 id="tipo"
+                ariaLabel="Tipo de veículo"
                 value={tipo}
                 options={TIPOS_VEICULO}
                 onChange={(novoTipo) => {
@@ -767,7 +1030,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                   valorEditadoManualmente.current = false;
                 }}
               />
-            </label>
+            </div>
           </div>
         </fieldset>
         <fieldset className="min-w-0 space-y-4 border-t border-zinc-100 pt-5">
@@ -780,6 +1043,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 value={marca}
                 options={marcasFipe}
                 onChange={alterarMarca}
+                placeholder="Digite ou selecione a marca"
                 required
               />
               {carregandoMarcas ? (
@@ -795,6 +1059,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 value={modelo}
                 options={modelosFipe}
                 onChange={alterarModelo}
+                placeholder="Digite ou selecione o modelo"
                 required
               />
               {carregandoModelos ? (
@@ -811,6 +1076,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 options={anosFipe}
                 onChange={alterarAno}
                 inputMode="numeric"
+                placeholder="Digite ou selecione o ano"
               />
               {carregandoAnos ? (
                 <span className="mt-1 block text-sm font-normal text-zinc-500">
@@ -825,7 +1091,7 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 value={valor}
                 onChange={aoDigitarValor}
                 inputMode="decimal"
-                placeholder="45.000,00"
+                placeholder="Ex.: 45.000,00"
                 className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-base font-normal text-zinc-950"
                 required
               />
@@ -911,45 +1177,144 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
 
             {resultado.status === "ok" ? (
               <>
-                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                <section className="mt-5 grid gap-4 rounded-2xl bg-zinc-50 p-4 md:grid-cols-[1fr_15rem]">
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900">Plano desejado</p>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      A escolha é opcional e pode ser alterada antes de gerar a cotação.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={!planoSelecionado}
+                        disabled={ajustesBloqueados}
+                        onClick={() => {
+                          if (!ajustesBloqueados) {
+                            setPlanoSelecionado("");
+                            marcarAjustesPendentes();
+                          }
+                        }}
+                        className={`rounded-xl border px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                          !planoSelecionado
+                            ? "border-[#0b6fd6] bg-blue-50 text-[#0b6fd6]"
+                            : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100"
+                        }`}
+                      >
+                        Sem preferência
+                      </button>
+                      {resultado.dados.planos.map((plano) => (
+                        <button
+                          key={plano.plano}
+                          type="button"
+                          aria-pressed={planoSelecionado === plano.plano}
+                          disabled={ajustesBloqueados}
+                          onClick={() => selecionarPlano(plano.plano)}
+                          className={`rounded-xl border px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                            planoSelecionado === plano.plano
+                              ? "border-[#0b6fd6] bg-blue-50 text-[#0b6fd6]"
+                              : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100"
+                          }`}
+                        >
+                          {plano.nome}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="block text-sm font-medium text-zinc-700">
+                    Cupom de desconto
+                    <CampoSelect
+                      id="cupom-cotacao"
+                      ariaLabel="Cupom de desconto"
+                      value={cupomSelecionado}
+                      options={CUPONS}
+                      disabled={ajustesBloqueados}
+                      onChange={(cupom) => {
+                        if (!ajustesBloqueados) {
+                          setCupomSelecionado(cupom);
+                          marcarAjustesPendentes();
+                        }
+                      }}
+                    />
+                  </div>
+                </section>
+
+                {ajustesPendentes ? (
+                  <p
+                    role={adesaoInvalida ? "alert" : "status"}
+                    className={`mt-4 rounded-xl border p-3 text-sm ${
+                      adesaoInvalida
+                        ? "border-red-200 bg-red-50 text-red-800"
+                        : "border-amber-200 bg-amber-50 text-amber-900"
+                    }`}
+                  >
+                    {adesaoInvalida
+                      ? "Informe valores válidos para a adesão combinada."
+                      : recalculando
+                        ? "Atualizando os valores da cotação..."
+                        : "Recalcularemos os valores automaticamente após suas alterações."}
+                  </p>
+                ) : null}
+
+                <div
+                  className={`mt-5 grid gap-4 ${
+                    resultado.dados.planos.length > 1 ? "md:grid-cols-2" : ""
+                  }`}
+                >
                   {resultado.dados.planos.map((plano) => (
                     <article
                       key={plano.plano}
-                      className={`rounded-2xl border p-5 ${
-                        plano.selecionado
-                          ? "border-[#0b6fd6] ring-2 ring-blue-100"
+                      className={`rounded-2xl border-2 p-5 transition-shadow ${
+                        planoSelecionado === plano.plano
+                          ? "border-[#0b6fd6] ring-4 ring-blue-200 shadow-md"
                           : "border-zinc-200"
+                      } ${
+                        resultado.dados.planos.length === 1
+                          ? "mx-auto w-full max-w-xl"
+                          : ""
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <h3 className="text-lg font-semibold text-zinc-950">{plano.nome}</h3>
-                          <p className="mt-1 text-xs text-zinc-500">Proteção veicular</p>
+                          <p className="mt-1 text-sm text-zinc-600">Proteção veicular</p>
                         </div>
-                        {plano.selecionado ? (
-                          <span className="rounded-full bg-[#0b6fd6] px-3 py-1 text-xs font-semibold text-white">
+                        {planoSelecionado === plano.plano ? (
+                          <span className="rounded-full bg-[#0b6fd6] px-3 py-1 text-sm font-semibold text-white">
                             Escolhido
                           </span>
                         ) : null}
                       </div>
                       <div className="mt-5">
-                        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                        <p className="text-sm font-semibold uppercase tracking-wide text-zinc-600">
                           Mensalidade
                         </p>
-                        <p className="mt-1 text-3xl font-bold text-zinc-950">
+                        <p className="mt-1 text-3xl font-bold text-[#12324a]">
                           {formatarReais(plano.mensalidade_final_centavos)}
-                          <span className="ml-1 text-sm font-normal text-zinc-500">/mês</span>
+                          <span className="ml-1 text-base font-semibold text-[#12324a]">/mês</span>
                         </p>
                       </div>
-                      <p className="mt-3 text-sm text-zinc-700">
+                      <div className="mt-4">
+                        <button
+                          type="button"
+                          disabled={ajustesBloqueados}
+                          aria-pressed={planoSelecionado === plano.plano}
+                          onClick={() => selecionarPlano(plano.plano)}
+                          className="rounded-lg border border-[#0b6fd6] px-3 py-2 text-base font-semibold text-[#0b6fd6] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {planoSelecionado === plano.plano
+                            ? "Plano selecionado"
+                            : "Escolher este plano"}
+                        </button>
+                      </div>
+                      <p className="mt-3 text-base font-medium text-zinc-800">
                         Adesão{" "}
-                        <span className="font-semibold">
+                        <span className="font-bold text-[#12324a]">
                           {formatarReais(plano.adesao_final_centavos)}
                         </span>
                       </p>
                       <div className="mt-5 border-t border-zinc-100 pt-4">
-                        <h4 className="text-sm font-semibold text-zinc-900">Serviços inclusos</h4>
-                        <ul className="mt-2 max-h-56 space-y-2 overflow-y-auto text-sm text-zinc-600">
+                        <h4 className="text-base font-semibold text-zinc-950">Serviços inclusos</h4>
+                        <ul className="mt-2 max-h-56 space-y-3 overflow-y-auto text-base leading-relaxed text-zinc-700">
                           {plano.servicos.map((servico) => (
                             <li key={servico.id} className="flex gap-2">
                               <span aria-hidden="true" className="text-[#0b6fd6]">
@@ -960,17 +1325,94 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                           ))}
                         </ul>
                       </div>
+                      <div className="mt-5 border-t border-zinc-100 pt-4">
+                        <h4 className="text-base font-semibold text-zinc-950">Adicionais</h4>
+                        {plano.adicionais.length > 0 ? (
+                          <div className="mt-2 space-y-2">
+                            {plano.adicionais.map((adicional) => (
+                              <label
+                                key={adicional.id}
+                                className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-zinc-100 p-3 text-base leading-relaxed hover:bg-zinc-50"
+                              >
+                                <span className="flex items-start gap-2 text-zinc-700">
+                                  <input
+                                    type="checkbox"
+                                    checked={
+                                      adicionaisSelecionados[plano.plano]?.includes(adicional.id) ??
+                                      adicional.marcado
+                                    }
+                                    disabled={ajustesBloqueados}
+                                    onChange={() =>
+                                      alternarAdicional(plano.plano, adicional.id)
+                                    }
+                                    className="mt-0.5 h-4 w-4 rounded border-zinc-300 accent-[#0b6fd6]"
+                                  />
+                                  <span>{adicional.nome}</span>
+                                </span>
+                                <span className="shrink-0 font-bold text-[#12324a]">
+                                  {formatarReais(adicional.preco_centavos)}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-base text-zinc-600">
+                            Nenhum adicional disponível para este plano.
+                          </p>
+                        )}
+                      </div>
+                      <label className="mt-4 block text-base font-semibold text-zinc-800">
+                        Adesão combinada
+                        <span className="mt-1 flex items-center rounded-xl border border-zinc-200 bg-white focus-within:border-[#0b6fd6] focus-within:ring-2 focus-within:ring-[#0b6fd6]/20">
+                          <span className="pl-3 text-base font-semibold text-[#12324a]">R$</span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={adesoes[plano.plano] ?? ""}
+                            placeholder={formatarReais(plano.adesao_final_centavos)
+                              .replace("R$", "")
+                              .trim()}
+                            disabled={ajustesBloqueados}
+                            onChange={(event) =>
+                              alterarAdesao(
+                                plano.plano,
+                                formatarReaisDigitando(event.target.value),
+                              )
+                            }
+                            onBlur={(event) => {
+                              const centavos = reaisParaCentavos(event.target.value);
+                              if (centavos !== null) {
+                                const formatado = formatarReais(centavos)
+                                  .replace("R$", "")
+                                  .trim();
+                                setAdesoes((atuais) => ({
+                                  ...atuais,
+                                  [plano.plano]: formatado,
+                                }));
+                              }
+                            }}
+                            aria-invalid={
+                              (adesoes[plano.plano]?.trim().length ?? 0) > 0 &&
+                              reaisParaCentavos(adesoes[plano.plano] ?? "") === null
+                            }
+                            className="w-full rounded-xl bg-transparent px-2 py-2 text-lg font-semibold text-[#12324a] outline-none placeholder:text-zinc-400 disabled:cursor-not-allowed disabled:bg-zinc-50"
+                          />
+                        </span>
+                        <span className="mt-1 block text-sm font-normal text-zinc-600">
+                          Deixe em branco para manter a adesão calculada.
+                        </span>
+                      </label>
                     </article>
                   ))}
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-zinc-50 p-4">
                   <div>
-                    <p className="text-sm font-semibold text-zinc-900">Participação por evento</p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="text-base font-semibold text-zinc-950">Participação por evento</p>
+                    <p className="mt-1 text-sm text-zinc-600">
                       Valor aplicado em caso de evento coberto.
                     </p>
                   </div>
-                  <p className="text-lg font-bold text-zinc-950">
+                  <p className="text-xl font-bold text-[#12324a]">
                     {formatarReais(resultado.dados.participacao.valor_centavos)}
                   </p>
                 </div>
@@ -1016,10 +1458,14 @@ export function FormularioNegociacao({ bases, ufs, dataPadrao }: FormularioNegoc
                 <button
                   type="button"
                   onClick={confirmar}
-                  disabled={enviando}
-                  className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                  disabled={enviando || recalculando || ajustesPendentes || adesaoInvalida}
+                  className="rounded-xl bg-[#0b6fd6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {enviando ? "Gravando..." : "Gerar cotação"}
+                  {enviando
+                    ? "Gravando..."
+                    : recalculando || ajustesPendentes
+                      ? "Aguardando valores..."
+                      : "Gerar cotação"}
                 </button>
               ) : null}
             </footer>

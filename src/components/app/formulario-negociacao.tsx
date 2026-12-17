@@ -2186,7 +2186,7 @@ export function FormularioNegociacao({
             </div>
           </form>
 
-          <aside className="space-y-4">
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:z-10 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto">
             <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#12324a]">
                 <FontAwesomeIcon icon={faCarSide} aria-hidden="true" />

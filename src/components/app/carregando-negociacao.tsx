@@ -77,7 +77,7 @@ export function CarregandoNegociacao() {
           </div>
         </div>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:z-10 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto">
           <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
             <div className="h-4 w-40 animate-pulse rounded bg-zinc-200" />
             <div className="mt-3 h-6 w-32 animate-pulse rounded bg-zinc-200" />

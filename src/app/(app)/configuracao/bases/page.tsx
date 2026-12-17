@@ -1,15 +1,22 @@
-import { connection } from "next/server";
-import { TabelaConfig } from "@/components/app/tabela-config";
-import { listarBases } from "@/modules/configuracoes";
+import { io } from "next/cache";
+import { Suspense } from "react";
+import { CarregandoCatalogo } from "@/components/app/configuracao/carregando-catalogo";
+import { GerenciadorCatalogo } from "@/components/app/configuracao/gerenciador-catalogo";
+import { listarBases, listarRegionais } from "@/modules/configuracoes";
 
-export default async function BasesPage() {
-  await connection();
-  const bases = await listarBases();
+export default function BasesPage() {
+  return (
+    <Suspense fallback={<CarregandoCatalogo />}>
+      <ConteudoBases />
+    </Suspense>
+  );
+}
+
+async function ConteudoBases() {
+  await io();
+  const [bases, regionais] = await Promise.all([listarBases(), listarRegionais()]);
 
   return (
-    <TabelaConfig
-      colunas={["Base", "Público", "Regionais"]}
-      linhas={bases.map((item) => [item.nome, item.publico, item.regionais.join(", ")])}
-    />
+    <GerenciadorCatalogo tipo="bases" itens={bases} regionais={regionais} />
   );
 }

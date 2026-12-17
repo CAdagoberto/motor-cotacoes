@@ -1,16 +1,20 @@
-import { connection } from "next/server";
-import { TabelaConfig } from "@/components/app/tabela-config";
-import { formatarReais } from "@/lib/format";
+import { io } from "next/cache";
+import { Suspense } from "react";
+import { CarregandoCatalogo } from "@/components/app/configuracao/carregando-catalogo";
+import { GerenciadorCatalogo } from "@/components/app/configuracao/gerenciador-catalogo";
 import { listarAdicionais } from "@/modules/configuracoes";
 
-export default async function AdicionaisPage() {
-  await connection();
+export default function AdicionaisPage() {
+  return (
+    <Suspense fallback={<CarregandoCatalogo />}>
+      <ConteudoAdicionais />
+    </Suspense>
+  );
+}
+
+async function ConteudoAdicionais() {
+  await io();
   const adicionais = await listarAdicionais();
 
-  return (
-    <TabelaConfig
-      colunas={["Adicional", "Preço"]}
-      linhas={adicionais.map((item) => [item.nome, formatarReais(item.preco_centavos)])}
-    />
-  );
+  return <GerenciadorCatalogo tipo="adicionais" itens={adicionais} />;
 }

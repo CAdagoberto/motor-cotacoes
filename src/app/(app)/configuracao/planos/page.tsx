@@ -1,15 +1,38 @@
-import { connection } from "next/server";
-import { TabelaConfig } from "@/components/app/tabela-config";
-import { listarPlanos } from "@/modules/configuracoes";
+import { io } from "next/cache";
+import { Suspense } from "react";
+import { CarregandoCatalogo } from "@/components/app/configuracao/carregando-catalogo";
+import { GerenciadorCatalogo } from "@/components/app/configuracao/gerenciador-catalogo";
+import {
+  listarAdicionais,
+  listarPlanos,
+  listarRegionais,
+  listarServicos,
+} from "@/modules/configuracoes";
 
-export default async function PlanosPage() {
-  await connection();
-  const planos = await listarPlanos();
+export default function PlanosPage() {
+  return (
+    <Suspense fallback={<CarregandoCatalogo />}>
+      <ConteudoPlanos />
+    </Suspense>
+  );
+}
+
+async function ConteudoPlanos() {
+  await io();
+  const [planos, regionais, servicos, adicionais] = await Promise.all([
+    listarPlanos(),
+    listarRegionais(),
+    listarServicos(),
+    listarAdicionais(),
+  ]);
 
   return (
-    <TabelaConfig
-      colunas={["Plano", "Tipo", "Regionais"]}
-      linhas={planos.map((item) => [item.nome, item.tipo_veiculo, item.regionais.join(", ")])}
+    <GerenciadorCatalogo
+      tipo="planos"
+      itens={planos}
+      regionais={regionais}
+      servicos={servicos}
+      adicionais={adicionais}
     />
   );
 }

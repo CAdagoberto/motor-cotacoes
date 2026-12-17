@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { io } from "next/cache";
 import { FormularioNegociacao } from "@/components/app/formulario-negociacao";
 import { dataComercialHoje } from "@/lib/format";
 import { listarBases, listarUfs } from "@/modules/configuracoes";
@@ -21,7 +21,7 @@ async function DadosFormularioNegociacao({
 }: {
   searchParams: NovaNegociacaoPageProps["searchParams"];
 }) {
-  await connection();
+  await io();
   const [parametros, [bases, ufs]] = await Promise.all([
     searchParams,
     Promise.all([listarBases(), listarUfs()]),

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
+import { io } from "next/cache";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { PropostaPublica } from "@/components/app/proposta-publica";
@@ -74,7 +75,7 @@ async function ConteudoProposta({
 }: {
   params: PropostaParams;
 }) {
-  await connection();
+  await io();
   const { codigo, token } = await params;
   const proposta = await buscarProposta(codigo, token);
   if (!proposta) notFound();

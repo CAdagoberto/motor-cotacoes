@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
+import { io } from "next/cache";
 import { QuadroFunilNegociacoes } from "@/components/app/quadro-funil-negociacoes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { obterUsuarioAutenticado } from "@/modules/auth";
@@ -33,7 +33,7 @@ export default function FunilPage() {
 }
 
 async function ConteudoFunil() {
-  await connection();
+  await io();
   const usuario = await obterUsuarioAutenticado();
   const client = createAdminClient();
   const [negociacoes, rascunhos] = await Promise.all([

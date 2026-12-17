@@ -10,36 +10,7 @@ import type {
   TipoVeiculo,
 } from "../models/types/catalogo";
 import type { CatalogoRepository } from "./catalogo.repository";
-
-async function selectAll<T>(client: SupabaseClient, table: string): Promise<T[]> {
-  const pageSize = 1000;
-  const { count, error: countError } = await client
-    .from(table)
-    .select("*", { count: "exact", head: true });
-
-  if (countError) {
-    throw new Error(`Falha ao ler ${table}.`);
-  }
-
-  const total = count ?? 0;
-  if (total === 0) {
-    return [];
-  }
-
-  const pages = Math.ceil(total / pageSize);
-  const resultados = await Promise.all(
-    Array.from({ length: pages }, async (_, index) => {
-      const from = index * pageSize;
-      const { data, error } = await client.from(table).select("*").range(from, from + pageSize - 1);
-      if (error) {
-        throw new Error(`Falha ao ler ${table}.`);
-      }
-      return (data ?? []) as T[];
-    }),
-  );
-
-  return resultados.flat();
-}
+import { selectAll } from "@/lib/supabase/select-all";
 
 export class SupabaseCatalogoRepository implements CatalogoRepository {
   constructor(private readonly client: SupabaseClient) {}

@@ -117,11 +117,13 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
     <>
       <button
         type="button"
-        className="fixed top-4 left-4 z-30 rounded-lg bg-[#0f2744] p-2 text-white md:hidden"
-        onClick={() => setAberto(true)}
-        aria-label="Abrir menu"
+        className="fixed top-3 left-3 z-30 inline-flex size-10 items-center justify-center rounded-xl bg-[#0f2744] text-white shadow-sm transition hover:bg-[#19385e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6fd6] md:hidden"
+        onClick={() => setAberto((atual) => !atual)}
+        aria-label={aberto ? "Fechar menu" : "Abrir menu"}
+        aria-expanded={aberto}
+        aria-controls="menu-navegacao"
       >
-        <FontAwesomeIcon icon={faBars} className="h-4 w-4" />
+        <FontAwesomeIcon icon={aberto ? faXmark : faBars} className="h-4 w-4" />
       </button>
       {aberto ? (
         <button
@@ -132,6 +134,7 @@ export function MenuApp({ usuario }: { usuario: UsuarioAutenticado }) {
         />
       ) : null}
       <aside
+        id="menu-navegacao"
         className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#0f2744] transition-transform md:translate-x-0 ${
           aberto ? "translate-x-0" : "-translate-x-full"
         }`}

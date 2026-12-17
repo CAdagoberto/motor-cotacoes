@@ -95,18 +95,20 @@ export function CabecalhoApp({ usuario }: { usuario: UsuarioAutenticado }) {
   const pagina = obterCabecalho(pathname);
 
   return (
-    <header className="flex flex-col gap-2 border-b border-zinc-200 bg-white px-4 py-4 pl-16 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:pl-16 md:px-8 md:pl-8">
+    <header className="flex flex-col gap-3 border-b border-zinc-200 bg-white px-4 py-4 pl-16 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:pl-16 md:px-8 md:pl-8">
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-base font-semibold text-zinc-950 sm:text-lg">
           {pagina.titulo}
         </h1>
-        <p className="truncate text-sm text-zinc-600">{pagina.subtitulo}</p>
+        <p className="line-clamp-2 text-sm text-zinc-600 sm:truncate">
+          {pagina.subtitulo}
+        </p>
       </div>
-      <div className="min-w-0 max-w-full text-right sm:max-w-[42%]">
-        <p className="truncate text-sm font-semibold text-zinc-900">
+      <div className="flex min-w-0 max-w-full items-center justify-between gap-3 sm:block sm:max-w-[42%] sm:text-right">
+        <p className="min-w-0 truncate text-xs font-semibold text-zinc-900 sm:text-sm">
           {usuario.email ?? "Vendedor"}
         </p>
-        <p className="text-sm text-zinc-500">
+        <p className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600 sm:mt-0 sm:rounded-none sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm sm:text-zinc-500">
           {usuario.perfil === "administrador" ? "Administrador" : "Vendedor"}
         </p>
       </div>

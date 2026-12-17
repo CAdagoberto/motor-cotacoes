@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
+import { io } from "next/cache";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCalendarDays,
@@ -33,7 +33,7 @@ export default function InicioPage() {
 }
 
 async function ResumoInicio() {
-  await connection();
+  await io();
   const usuario = await obterUsuarioAutenticado();
   const controller = criarCotacaoHistoryController();
   const hoje = dataComercialHoje();

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faCarSide,
   faCircleCheck,
   faCircleExclamation,
   faFilter,
@@ -136,7 +135,6 @@ export function TabelaUltimasCotacoes({
       <header className="flex flex-wrap items-center justify-between gap-3 p-5">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-zinc-950">
-            <FontAwesomeIcon icon={faCarSide} className="text-[#0b6fd6]" aria-hidden="true" />
             {historico ? "Histórico de cotações" : "Últimas cotações"}
           </h2>
           <p className="mt-1 text-sm text-zinc-500">

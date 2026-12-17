@@ -1,21 +1,41 @@
-import { connection } from "next/server";
-import { TabelaConfig } from "@/components/app/tabela-config";
-import { listarTabelas } from "@/modules/configuracoes";
+import { io } from "next/cache";
+import { Suspense } from "react";
+import { CarregandoCatalogo } from "@/components/app/configuracao/carregando-catalogo";
+import { GerenciadorCatalogo } from "@/components/app/configuracao/gerenciador-catalogo";
+import {
+  listarCategorias,
+  listarListasVeiculos,
+  listarPlanos,
+  listarRegionais,
+  listarTabelas,
+} from "@/modules/configuracoes";
 
-export default async function TabelasPage() {
-  await connection();
-  const tabelas = await listarTabelas();
+export default function TabelasPage() {
+  return (
+    <Suspense fallback={<CarregandoCatalogo />}>
+      <ConteudoTabelas />
+    </Suspense>
+  );
+}
+
+async function ConteudoTabelas() {
+  await io();
+  const [tabelas, regionais, categorias, planos, listasVeiculos] = await Promise.all([
+    listarTabelas(),
+    listarRegionais(),
+    listarCategorias(),
+    listarPlanos(),
+    listarListasVeiculos(),
+  ]);
 
   return (
-    <TabelaConfig
-      colunas={["Tabela", "Regional", "Vigente de", "Vigente até", "Faixas"]}
-      linhas={tabelas.map((item) => [
-        item.nome,
-        item.regional_id,
-        item.vigente_de,
-        item.vigente_ate ?? "Sem fim",
-        String(item.faixas),
-      ])}
+    <GerenciadorCatalogo
+      tipo="tabelas"
+      itens={tabelas}
+      regionais={regionais}
+      categorias={categorias}
+      planos={planos}
+      listasVeiculos={listasVeiculos}
     />
   );
 }

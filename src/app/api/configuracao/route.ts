@@ -3,6 +3,11 @@ import { toErrorResponse } from "@/lib/errors";
 import { AppError } from "@/lib/errors/app-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { obterAdministradorAutenticado } from "@/modules/auth";
+import {
+  identificadorCatalogoValido,
+  identificadorFaixaValido,
+} from "@/modules/configuracoes/domain/identificador";
+import { invalidarCatalogoCache } from "@/modules/cotacoes/repositories/catalogo-cache";
 
 type RecursoConfiguracao =
   | "regional"
@@ -90,10 +95,22 @@ function recurso(value: unknown): RecursoConfiguracao {
 
 function identificador(value: unknown): string {
   const id = string(value, "um código");
-  if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
+  if (!identificadorCatalogoValido(id)) {
     throw new AppError(
       "VALIDATION_ERROR",
       "O código só pode conter letras, números, hífen e sublinhado.",
+      400,
+    );
+  }
+  return id;
+}
+
+function identificadorFaixa(value: unknown): string {
+  const id = string(value, "um código");
+  if (!identificadorFaixaValido(id)) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "O código da faixa só pode conter letras, números, hífen, sublinhado e dois-pontos.",
       400,
     );
   }
@@ -149,7 +166,7 @@ function parseFaixas(value: unknown): Registro[] {
     if (!isRecord(item)) {
       throw new AppError("VALIDATION_ERROR", "Uma faixa de preço é inválida.", 400);
     }
-    const id = identificador(item.id);
+    const id = identificadorFaixa(item.id);
     if (ids.has(id)) {
       throw new AppError("VALIDATION_ERROR", "As faixas não podem repetir o código.", 400);
     }
@@ -365,6 +382,7 @@ export async function POST(request: Request) {
     if (error) {
       throw erroBanco(error);
     }
+    invalidarCatalogoCache();
     return Response.json({ salvo: true });
   } catch (error) {
     return toErrorResponse(error);
@@ -388,6 +406,7 @@ export async function DELETE(request: Request) {
     if (error) {
       throw erroBanco(error);
     }
+    invalidarCatalogoCache();
     return Response.json({ excluido: true });
   } catch (error) {
     return toErrorResponse(error);

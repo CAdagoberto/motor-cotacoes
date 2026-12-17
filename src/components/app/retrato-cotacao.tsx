@@ -1,17 +1,31 @@
 import { formatarDataHora, formatarReais } from "@/lib/format";
 import type { CotacaoPersistida } from "@/modules/cotacoes/models/types/historico";
+import {
+  gerarCodigoProposta,
+  gerarCaminhoPropostaPublica,
+  obterPlanoSelecionadoParaProposta,
+} from "@/modules/cotacoes/services/proposta-publica";
+import { AcoesPropostaPublica } from "./acoes-proposta-publica";
 
 export function RetratoCotacao({ registro }: { registro: CotacaoPersistida }) {
   const resultado = registro.snapshot.resultado;
+  const codigo = gerarCodigoProposta(registro);
+  const planoSelecionado = obterPlanoSelecionadoParaProposta(resultado);
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-3xl font-semibold text-zinc-950">Cotação nº {registro.numero}</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Gravada em {formatarDataHora(registro.criado_em)} · data comercial {registro.data_comercial}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold text-zinc-950">Cotação nº {registro.numero}</h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Gravada em {formatarDataHora(registro.criado_em)} · data comercial{" "}
+            {registro.data_comercial}
+          </p>
+        </div>
+        <p className="w-fit rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-900">
+          Código da cotação: {codigo}
         </p>
-      </div>
+      </header>
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <p className="text-sm text-zinc-600">
           {registro.snapshot.entrada.marca} {registro.snapshot.entrada.modelo} ·{" "}
@@ -32,6 +46,23 @@ export function RetratoCotacao({ registro }: { registro: CotacaoPersistida }) {
               </article>
             ))}
           </div>
+        )}
+      </section>
+      <section className="rounded-3xl bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-zinc-950">Compartilhar proposta pública</h2>
+        {planoSelecionado ? (
+          <>
+            <p className="mb-4 mt-1 text-sm text-zinc-600">
+              Plano selecionado: {planoSelecionado.nome}. O link abre o snapshot imutável sem exigir
+              login.
+            </p>
+            <AcoesPropostaPublica href={gerarCaminhoPropostaPublica(registro)} />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-zinc-600">
+            Esta cotação não tem um plano selecionado e, por isso, ainda não possui uma proposta
+            pública para compartilhar.
+          </p>
         )}
       </section>
     </div>

@@ -4,7 +4,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 const ROTAS_PUBLICAS = new Set(["/login", "/api/auth/login", "/api/health/supabase"]);
 
 function ehRotaPublica(pathname: string): boolean {
-  return ROTAS_PUBLICAS.has(pathname);
+  return ROTAS_PUBLICAS.has(pathname) || pathname.startsWith("/proposta/");
 }
 
 function redirecionarComSessao(url: URL, response: NextResponse): NextResponse {

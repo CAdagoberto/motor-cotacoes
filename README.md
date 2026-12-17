@@ -45,6 +45,7 @@ A tela `/login` autentica o vendedor. Sem sessão, gravar cotação e consultar 
 - `GET /api/cotacoes` lista o histórico do usuário autenticado. Filtros: `status`, `motivo`, `de`, `ate`, `data_inicial`, `data_final`, `pagina`, `limite`.
 - `GET /api/cotacoes/[id]` consulta pelo identificador, somente se a cotação pertencer ao usuário.
 - `GET /api/cotacoes/numero/[numero]` consulta pelo número sequencial, com a mesma restrição.
+- `/proposta/{AAAAMMDD-NNNNNN}/{token}` exibe publicamente, sem login, o snapshot imutável do plano escolhido pelo vendedor. O código combina a data local de criação com o número; o token assinado impede acesso por tentativa de números sequenciais. Cotações sem plano escolhido não geram link público. O endpoint de confirmação devolve `link_publico` quando há plano selecionado.
 
 Se a gravação falhar, a API informa que a cotação não foi persistida.
 

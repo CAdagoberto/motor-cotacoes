@@ -2,6 +2,10 @@ import { connection } from "next/server";
 import { toErrorResponse } from "@/lib/errors";
 import { obterResponsavelAutenticado } from "@/modules/auth";
 import { criarCotacaoController } from "@/modules/cotacoes/services/cotacao.factory";
+import {
+  gerarCaminhoPropostaPublica,
+  obterPlanoSelecionadoParaProposta,
+} from "@/modules/cotacoes/services/proposta-publica";
 
 function lerChaveIdempotencia(request: Request, payload: unknown): string | undefined {
   const header = request.headers.get("idempotency-key")?.trim();
@@ -47,7 +51,22 @@ export async function POST(request: Request) {
       clienteId,
       lerChaveIdempotencia(request, payload),
     );
-    return Response.json(resposta.body, { status: resposta.status });
+    const body = resposta.body;
+    if (
+      "registro" in body &&
+      body.registro &&
+      obterPlanoSelecionadoParaProposta(body.registro.snapshot.resultado)
+    ) {
+      return Response.json(
+        {
+          ...body,
+          link_publico: gerarCaminhoPropostaPublica(body.registro),
+        },
+        { status: resposta.status },
+      );
+    }
+
+    return Response.json(body, { status: resposta.status });
   } catch (error) {
     return toErrorResponse(error);
   }

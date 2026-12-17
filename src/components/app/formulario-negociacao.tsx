@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatarReais, formatarReaisDigitando, reaisParaCentavos } from "@/lib/format";
+import { AcoesPropostaPublica } from "@/components/app/acoes-proposta-publica";
 import {
   buscarValorFipe,
   listarAnosFipe,
@@ -540,6 +541,7 @@ export function FormularioNegociacao({
   const [resultado, setResultado] = useState<CotacaoResult | null>(null);
   const [registroId, setRegistroId] = useState<string | null>(null);
   const [numeroRegistro, setNumeroRegistro] = useState<number | null>(null);
+  const [linkProposta, setLinkProposta] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [etapa, setEtapa] = useState<EtapaNegociacao | "conclusao">("dados");
   const [planoSelecionado, setPlanoSelecionado] = useState("");
@@ -1258,6 +1260,7 @@ export function FormularioNegociacao({
       });
       const corpo = (await resposta.json()) as {
         registro?: { id: string; numero: number } | null;
+        link_publico?: string;
         error?: { message?: string };
       };
       if (!resposta.ok || !corpo.registro) {
@@ -1266,6 +1269,7 @@ export function FormularioNegociacao({
       }
       setRegistroId(corpo.registro.id);
       setNumeroRegistro(corpo.registro.numero);
+      setLinkProposta(corpo.link_publico ?? null);
       limparFormularioParaNovaCotacao();
       try {
         await filaSalvamentoRascunhoRef.current;
@@ -1349,6 +1353,9 @@ export function FormularioNegociacao({
     setAssinaturaRascunhoSalva(null);
     setErroRascunho(null);
     setErro(null);
+    setRegistroId(null);
+    setNumeroRegistro(null);
+    setLinkProposta(null);
   }
 
   if (idRascunhoInicial && !rascunhoCarregando && !rascunhoEncontrado) {
@@ -1738,7 +1745,8 @@ export function FormularioNegociacao({
                   <div>
                     <p className="text-sm font-semibold text-zinc-900">Plano desejado</p>
                     <p className="mt-1 text-xs text-zinc-500">
-                      A escolha é opcional e pode ser alterada antes de gerar a cotação.
+                      Selecione um plano para gerar uma proposta pública para o cliente. Sem preferência,
+                      a cotação será gravada sem link de proposta.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
@@ -2080,6 +2088,12 @@ export function FormularioNegociacao({
             A cotação foi salva com os dados e valores selecionados. Você pode consultar os detalhes
             ou iniciar uma nova negociação.
           </p>
+          {!linkProposta ? (
+            <p className="mx-auto mt-3 max-w-xl text-sm text-amber-900">
+              Somente cotações com um plano selecionado geram um link de proposta pública para o
+              cliente.
+            </p>
+          ) : null}
           {erroRascunho ? (
             <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm text-amber-900">
               {erroRascunho}
@@ -2092,6 +2106,16 @@ export function FormularioNegociacao({
             >
               Abrir cotação
             </Link>
+            {linkProposta ? (
+              <Link
+                href={linkProposta}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border border-[#0b6fd6] px-5 py-3 text-center text-sm font-semibold text-[#0b6fd6] transition hover:bg-blue-50"
+              >
+                Abrir proposta pública
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={iniciarNovaNegociacao}
@@ -2101,6 +2125,14 @@ export function FormularioNegociacao({
               Nova negociação
             </button>
           </div>
+          {linkProposta ? (
+            <div className="mt-6 border-t border-zinc-100 pt-5 text-left">
+              <h3 className="mb-3 text-sm font-semibold text-zinc-900">
+                Link da proposta para enviar ao cliente
+              </h3>
+              <AcoesPropostaPublica href={linkProposta} />
+            </div>
+          ) : null}
         </section>
       ) : null}
 

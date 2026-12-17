@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import { CarregandoNegociacao } from "@/components/app/carregando-negociacao";
 import { FormularioNegociacao } from "@/components/app/formulario-negociacao";
 import { dataComercialHoje } from "@/lib/format";
 import { listarBases, listarUfs } from "@/modules/configuracoes";
@@ -10,7 +11,7 @@ type NovaNegociacaoPageProps = {
 
 export default function NovaNegociacaoPage({ searchParams }: NovaNegociacaoPageProps) {
   return (
-    <Suspense fallback={<CarregandoFormulario />}>
+    <Suspense fallback={<CarregandoNegociacao />}>
       <DadosFormularioNegociacao searchParams={searchParams} />
     </Suspense>
   );
@@ -38,28 +39,5 @@ async function DadosFormularioNegociacao({
           : undefined
       }
     />
-  );
-}
-
-function CarregandoFormulario() {
-  return (
-    <div
-      aria-label="Carregando dados da negociação"
-      aria-busy="true"
-      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
-    >
-      <div className="space-y-5 rounded-3xl bg-white p-5 shadow-sm">
-        {Array.from({ length: 8 }, (_, indice) => (
-          <div key={indice} className="space-y-2">
-            <div className="h-4 w-28 animate-pulse rounded bg-zinc-200" />
-            <div className="h-10 animate-pulse rounded-xl bg-zinc-100" />
-          </div>
-        ))}
-      </div>
-      <div className="rounded-3xl bg-white p-5 shadow-sm">
-        <div className="h-6 w-24 animate-pulse rounded bg-zinc-200" />
-        <div className="mt-4 h-4 w-3/4 animate-pulse rounded bg-zinc-100" />
-      </div>
-    </div>
   );
 }

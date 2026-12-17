@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import { CarregandoNegociacao } from "@/components/app/carregando-negociacao";
 import { FormularioNegociacao } from "@/components/app/formulario-negociacao";
 import { dataComercialHoje } from "@/lib/format";
 import { listarBases, listarUfs } from "@/modules/configuracoes";
@@ -10,7 +11,7 @@ export default function RascunhoNegociacaoPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<CarregandoRascunho />}>
+    <Suspense fallback={<CarregandoNegociacao />}>
       <DadosFormularioRascunho params={params} />
     </Suspense>
   );
@@ -31,17 +32,5 @@ async function DadosFormularioRascunho({
       dataPadrao={dataComercialHoje()}
       idRascunhoInicial={id}
     />
-  );
-}
-
-function CarregandoRascunho() {
-  return (
-    <div
-      role="status"
-      aria-busy="true"
-      className="rounded-3xl bg-white p-6 text-sm text-zinc-600 shadow-sm"
-    >
-      Carregando os dados do rascunho...
-    </div>
   );
 }

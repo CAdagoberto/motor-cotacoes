@@ -16,7 +16,10 @@ export default function FunilPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-zinc-600">
-          Arraste os cartões entre as etapas ou altere pelo seletor em cada cartão.
+          <span className="xl:hidden">Escolha a etapa e altere pelo seletor em cada cartão.</span>
+          <span className="hidden xl:inline">
+            Arraste os cartões entre as etapas ou altere pelo seletor em cada cartão.
+          </span>
         </p>
         <Link
           href="/negociacoes/nova"
@@ -67,7 +70,7 @@ function CarregandoFunil() {
     <div
       aria-label="Carregando negociações"
       aria-busy="true"
-      className="grid gap-3 md:grid-cols-5"
+      className="grid gap-3 xl:grid-cols-5"
     >
       {ETAPAS_FUNIL.map((etapa) => (
         <section key={etapa} className="space-y-4 rounded-3xl bg-white p-5 shadow-sm">

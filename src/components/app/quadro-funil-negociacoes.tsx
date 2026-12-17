@@ -83,6 +83,7 @@ export function QuadroFunilNegociacoes({
   const [erro, setErro] = useState<string | null>(null);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [etapaSobrevoada, setEtapaSobrevoada] = useState<EtapaFunil | null>(null);
+  const [etapaVisivel, setEtapaVisivel] = useState<EtapaFunil>(ETAPAS_FUNIL[0]);
 
   if (assinaturaIniciais !== assinatura) {
     setAssinatura(assinaturaIniciais);
@@ -138,14 +139,41 @@ export function QuadroFunilNegociacoes({
           </p>
         </div>
       ) : null}
-      <div className="overflow-x-auto pb-2">
-        <div className="grid min-w-[1200px] grid-cols-5 gap-3">
-          {ETAPAS_FUNIL.map((etapa) => {
+      <div
+        className="flex flex-wrap gap-2 xl:hidden"
+        role="tablist"
+        aria-label="Etapas do funil"
+      >
+        {ETAPAS_FUNIL.map((etapa) => {
+          const quantidade = negociacoes.filter((item) => item.etapa === etapa).length;
+          const ativa = etapaVisivel === etapa;
+          return (
+            <button
+              key={etapa}
+              type="button"
+              role="tab"
+              aria-selected={ativa}
+              onClick={() => setEtapaVisivel(etapa)}
+              className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium ${
+                ativa
+                  ? "bg-[#0b6fd6] text-white"
+                  : "bg-white text-zinc-700 shadow-sm"
+              }`}
+            >
+              {NOMES_ETAPAS[etapa]}
+              <span className={ativa ? "text-blue-100" : "text-zinc-500"}>{quantidade}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-5">
+        {ETAPAS_FUNIL.map((etapa) => {
             const itens = negociacoes.filter((item) => item.etapa === etapa);
             const recebendoCartao = etapaSobrevoada === etapa;
             return (
               <section
                 key={etapa}
+                role="tabpanel"
                 onDragOver={(event) => {
                   event.preventDefault();
                   event.dataTransfer.dropEffect = "move";
@@ -161,6 +189,8 @@ export function QuadroFunilNegociacoes({
                   }
                 }}
                 className={`min-h-52 rounded-3xl border border-dotted p-3 transition-colors ${
+                  etapa === etapaVisivel ? "" : "max-xl:hidden"
+                } ${
                   recebendoCartao
                     ? "border-blue-500 bg-blue-100 ring-2 ring-inset ring-[#0b6fd6]/40"
                     : "border-blue-200 bg-blue-50"
@@ -302,7 +332,6 @@ export function QuadroFunilNegociacoes({
               </section>
             );
           })}
-        </div>
       </div>
     </div>
   );

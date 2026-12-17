@@ -1,47 +1,29 @@
-import { Suspense } from "react";
-import { connection } from "next/server";
-import { FormularioNegociacao } from "@/components/app/formulario-negociacao";
-import { dataComercialHoje } from "@/lib/format";
-import { listarBases, listarUfs } from "@/modules/configuracoes";
+import Link from "next/link";
+import { ListaRascunhosNegociacao } from "@/components/app/lista-rascunhos-negociacao";
 
-export default function RascunhoNegociacaoPage() {
+export default function RascunhosNegociacaoPage() {
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-3xl font-semibold text-zinc-950">Retomar rascunho</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Revise os dados salvos, atualize a comparação e continue a negociação.
-        </p>
-      </div>
-      <Suspense fallback={<CarregandoRascunho />}>
-        <DadosFormularioRascunho />
-      </Suspense>
-    </div>
-  );
-}
-
-async function DadosFormularioRascunho() {
-  await connection();
-  const [bases, ufs] = await Promise.all([listarBases(), listarUfs()]);
-
-  return (
-    <FormularioNegociacao
-      bases={bases.map((base) => ({ id: base.id, nome: base.nome }))}
-      ufs={ufs}
-      dataPadrao={dataComercialHoje()}
-      carregarRascunho
-    />
-  );
-}
-
-function CarregandoRascunho() {
-  return (
-    <div
-      role="status"
-      aria-busy="true"
-      className="rounded-3xl bg-white p-6 text-sm text-zinc-600 shadow-sm"
-    >
-      Carregando os dados do rascunho...
-    </div>
+    <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wide text-primary">
+            Negociações
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+            Rascunhos salvos
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Retome uma negociação salva ou comece uma nova.
+          </p>
+        </div>
+        <Link
+          href="/negociacoes/nova"
+          className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+        >
+          Nova negociação
+        </Link>
+      </header>
+      <ListaRascunhosNegociacao />
+    </main>
   );
 }

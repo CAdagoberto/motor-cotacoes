@@ -4,18 +4,30 @@ import { SupabaseNegociacaoRascunhoRepository } from "../repositories/supabase-n
 export class NegociacaoRascunhoService {
   constructor(private readonly repository: SupabaseNegociacaoRascunhoRepository) {}
 
-  buscar(usuarioId: string): Promise<NegociacaoRascunho | null> {
-    return this.repository.buscarPorUsuario(usuarioId);
+  listar(usuarioId: string): Promise<NegociacaoRascunho[]> {
+    return this.repository.listarPorUsuario(usuarioId);
   }
 
-  salvar(
+  buscar(usuarioId: string, rascunhoId: string): Promise<NegociacaoRascunho | null> {
+    return this.repository.buscarPorId(usuarioId, rascunhoId);
+  }
+
+  criar(
     usuarioId: string,
     dados: DadosNegociacaoRascunho,
   ): Promise<NegociacaoRascunho> {
-    return this.repository.salvar(usuarioId, dados);
+    return this.repository.criar(usuarioId, dados);
   }
 
-  remover(usuarioId: string): Promise<void> {
-    return this.repository.removerPorUsuario(usuarioId);
+  atualizar(
+    usuarioId: string,
+    rascunhoId: string,
+    dados: DadosNegociacaoRascunho,
+  ): Promise<NegociacaoRascunho> {
+    return this.repository.atualizar(usuarioId, rascunhoId, dados);
+  }
+
+  remover(usuarioId: string, rascunhoId: string): Promise<void> {
+    return this.repository.remover(usuarioId, rascunhoId);
   }
 }

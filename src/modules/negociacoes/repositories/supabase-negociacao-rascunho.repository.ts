@@ -49,11 +49,26 @@ function mapearRascunho(row: NegociacaoRascunhoRow): NegociacaoRascunho {
 export class SupabaseNegociacaoRascunhoRepository {
   constructor(private readonly client: SupabaseClient) {}
 
-  async buscarPorUsuario(usuarioId: string): Promise<NegociacaoRascunho | null> {
+  async listarPorUsuario(usuarioId: string): Promise<NegociacaoRascunho[]> {
     const { data, error } = await this.client
       .from("negociacao_rascunhos")
       .select("id, dados, atualizado_em")
       .eq("usuario_id", usuarioId)
+      .order("atualizado_em", { ascending: false });
+
+    if (error) {
+      throw erroDaTabelaRascunhos(error, "Falha ao consultar os rascunhos da negociação.");
+    }
+
+    return (data ?? []).map((row) => mapearRascunho(row as NegociacaoRascunhoRow));
+  }
+
+  async buscarPorId(usuarioId: string, rascunhoId: string): Promise<NegociacaoRascunho | null> {
+    const { data, error } = await this.client
+      .from("negociacao_rascunhos")
+      .select("id, dados, atualizado_em")
+      .eq("usuario_id", usuarioId)
+      .eq("id", rascunhoId)
       .maybeSingle();
 
     if (error) {
@@ -63,41 +78,67 @@ export class SupabaseNegociacaoRascunhoRepository {
     return data ? mapearRascunho(data as NegociacaoRascunhoRow) : null;
   }
 
-  async salvar(
+  async criar(
     usuarioId: string,
     dados: DadosNegociacaoRascunho,
   ): Promise<NegociacaoRascunho> {
     const { data, error } = await this.client
       .from("negociacao_rascunhos")
-      .upsert(
-        {
-          usuario_id: usuarioId,
-          dados,
-          atualizado_em: new Date().toISOString(),
-        },
-        { onConflict: "usuario_id" },
-      )
+      .insert({
+        usuario_id: usuarioId,
+        dados,
+        atualizado_em: new Date().toISOString(),
+      })
       .select("id, dados, atualizado_em")
       .single();
 
     if (error || !data) {
       throw erroDaTabelaRascunhos(
         error ?? { code: "UNKNOWN" },
-        "Falha ao salvar o rascunho da negociação.",
+        "Falha ao criar o rascunho da negociação.",
       );
     }
 
     return mapearRascunho(data as NegociacaoRascunhoRow);
   }
 
-  async removerPorUsuario(usuarioId: string): Promise<void> {
-    const { error } = await this.client
+  async atualizar(
+    usuarioId: string,
+    rascunhoId: string,
+    dados: DadosNegociacaoRascunho,
+  ): Promise<NegociacaoRascunho> {
+    const { data, error } = await this.client
+      .from("negociacao_rascunhos")
+      .update({ dados, atualizado_em: new Date().toISOString() })
+      .eq("usuario_id", usuarioId)
+      .eq("id", rascunhoId)
+      .select("id, dados, atualizado_em")
+      .maybeSingle();
+
+    if (error) {
+      throw erroDaTabelaRascunhos(error, "Falha ao atualizar o rascunho da negociação.");
+    }
+    if (!data) {
+      throw new AppError("NOT_FOUND", "O rascunho não foi encontrado.", 404);
+    }
+
+    return mapearRascunho(data as NegociacaoRascunhoRow);
+  }
+
+  async remover(usuarioId: string, rascunhoId: string): Promise<void> {
+    const { data, error } = await this.client
       .from("negociacao_rascunhos")
       .delete()
-      .eq("usuario_id", usuarioId);
+      .eq("usuario_id", usuarioId)
+      .eq("id", rascunhoId)
+      .select("id")
+      .maybeSingle();
 
     if (error) {
       throw erroDaTabelaRascunhos(error, "Falha ao remover o rascunho da negociação.");
+    }
+    if (!data) {
+      throw new AppError("NOT_FOUND", "O rascunho não foi encontrado.", 404);
     }
   }
 }

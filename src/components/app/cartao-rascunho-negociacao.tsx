@@ -5,32 +5,32 @@ import Link from "next/link";
 import type { NegociacaoRascunho } from "@/modules/negociacoes";
 
 export function CartaoRascunhoNegociacao() {
-  const [rascunho, setRascunho] = useState<NegociacaoRascunho | null>(null);
+  const [rascunhos, setRascunhos] = useState<NegociacaoRascunho[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
 
-    async function consultarRascunho() {
+    async function consultarRascunhos() {
       try {
         const resposta = await fetch("/api/negociacoes/rascunho");
         const corpo = (await resposta.json()) as {
-          rascunho?: NegociacaoRascunho | null;
+          rascunhos?: NegociacaoRascunho[];
           error?: { message?: string };
         };
         if (!resposta.ok) {
-          throw new Error(corpo.error?.message ?? "Não foi possível consultar o rascunho.");
+          throw new Error(corpo.error?.message ?? "Não foi possível consultar os rascunhos.");
         }
         if (ativo) {
-          setRascunho(corpo.rascunho ?? null);
+          setRascunhos(corpo.rascunhos ?? []);
         }
       } catch (erroConsulta: unknown) {
         if (ativo) {
           setErro(
             erroConsulta instanceof Error
               ? erroConsulta.message
-              : "Não foi possível consultar o rascunho.",
+              : "Não foi possível consultar os rascunhos.",
           );
         }
       } finally {
@@ -40,7 +40,7 @@ export function CartaoRascunhoNegociacao() {
       }
     }
 
-    void consultarRascunho();
+    void consultarRascunhos();
     return () => {
       ativo = false;
     };
@@ -59,31 +59,27 @@ export function CartaoRascunhoNegociacao() {
             <p role="alert" className="mt-1 max-w-2xl text-sm text-amber-900">
               {erro}
             </p>
-          ) : rascunho ? (
+          ) : rascunhos.length > 0 ? (
             <>
               <p className="mt-1 text-sm text-zinc-700">
-                {[
-                  rascunho.dados.marca,
-                  rascunho.dados.modelo,
-                  rascunho.dados.ano,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || "Negociação em andamento"}
+                {rascunhos.length}{" "}
+                {rascunhos.length === 1 ? "rascunho salvo" : "rascunhos salvos"}
               </p>
               <p className="mt-1 text-xs text-zinc-500">
-                Atualizado em {new Date(rascunho.atualizadoEm).toLocaleString("pt-BR")}
+                Mais recente:{" "}
+                {new Date(rascunhos[0].atualizadoEm).toLocaleString("pt-BR")}
               </p>
             </>
           ) : (
             <p className="mt-1 text-sm text-zinc-600">Você não tem rascunhos em andamento.</p>
           )}
         </div>
-        {!carregando && !erro && rascunho ? (
+        {!carregando && !erro ? (
           <Link
             href="/negociacoes/rascunho"
             className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#0b6fd6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
-            Continuar rascunho
+            Ver rascunhos
           </Link>
         ) : null}
       </div>

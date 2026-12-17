@@ -51,7 +51,7 @@ type FormularioNegociacaoProps = {
   bases: BaseOpcao[];
   ufs: string[];
   dataPadrao: string;
-  carregarRascunho?: boolean;
+  idRascunhoInicial?: string;
 };
 
 const TIPOS_FIPE: Record<TipoVeiculo, TipoVeiculoFipe> = {
@@ -147,8 +147,8 @@ function payloadDoRascunho(dados: DadosNegociacaoRascunho): PayloadNegociacao {
   return entrada;
 }
 
-async function buscarRascunhoNoServidor(): Promise<NegociacaoRascunho | null> {
-  const resposta = await fetch("/api/negociacoes/rascunho");
+async function buscarRascunhoNoServidor(id: string): Promise<NegociacaoRascunho | null> {
+  const resposta = await fetch(`/api/negociacoes/rascunho?id=${encodeURIComponent(id)}`);
   const corpo = (await resposta.json()) as {
     rascunho?: NegociacaoRascunho | null;
     error?: { message?: string };
@@ -161,11 +161,12 @@ async function buscarRascunhoNoServidor(): Promise<NegociacaoRascunho | null> {
 
 async function salvarRascunhoNoServidor(
   dados: DadosNegociacaoRascunho,
+  id: string | null,
 ): Promise<NegociacaoRascunho> {
   const resposta = await fetch("/api/negociacoes/rascunho", {
-    method: "PUT",
+    method: id ? "PUT" : "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(dados),
+    body: JSON.stringify(id ? { id, dados } : { dados }),
   });
   const corpo = (await resposta.json()) as {
     rascunho?: NegociacaoRascunho;
@@ -180,8 +181,9 @@ async function salvarRascunhoNoServidor(
 function enfileirarSalvamentoRascunho(
   fila: { current: Promise<void> },
   dados: DadosNegociacaoRascunho,
+  id: string | null,
 ): Promise<NegociacaoRascunho> {
-  const operacao = fila.current.then(() => salvarRascunhoNoServidor(dados));
+  const operacao = fila.current.then(() => salvarRascunhoNoServidor(dados, id));
   fila.current = operacao.then(
     () => undefined,
     () => undefined,
@@ -189,8 +191,11 @@ function enfileirarSalvamentoRascunho(
   return operacao;
 }
 
-async function removerRascunhoDoServidor(): Promise<void> {
-  const resposta = await fetch("/api/negociacoes/rascunho", { method: "DELETE" });
+async function removerRascunhoDoServidor(id: string): Promise<void> {
+  const resposta = await fetch(
+    `/api/negociacoes/rascunho?id=${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
   if (!resposta.ok) {
     const corpo = (await resposta.json()) as { error?: { message?: string } };
     throw new Error(corpo.error?.message ?? "Não foi possível remover o rascunho.");
@@ -519,7 +524,7 @@ export function FormularioNegociacao({
   bases,
   ufs,
   dataPadrao,
-  carregarRascunho = false,
+  idRascunhoInicial,
 }: FormularioNegociacaoProps) {
   const router = useRouter();
   const [data, setData] = useState(dataPadrao);
@@ -558,9 +563,9 @@ export function FormularioNegociacao({
   });
   const [erroFipe, setErroFipe] = useState<string | null>(null);
   const [rascunhoId, setRascunhoId] = useState<string | null>(null);
-  const [rascunhoCarregando, setRascunhoCarregando] = useState(carregarRascunho);
-  const [rascunhoEncontrado, setRascunhoEncontrado] = useState(!carregarRascunho);
-  const [rascunhoPronto, setRascunhoPronto] = useState(!carregarRascunho);
+  const [rascunhoCarregando, setRascunhoCarregando] = useState(Boolean(idRascunhoInicial));
+  const [rascunhoEncontrado, setRascunhoEncontrado] = useState(!idRascunhoInicial);
+  const [rascunhoPronto, setRascunhoPronto] = useState(!idRascunhoInicial);
   const [rascunhoStatus, setRascunhoStatus] = useState<
     "sem_alteracoes" | "salvando" | "salvo" | "erro"
   >("sem_alteracoes");
@@ -839,15 +844,16 @@ export function FormularioNegociacao({
   }, [anoSelecionado, marcaSelecionada, modeloSelecionado, tentativasFipe.valor, tipo]);
 
   useEffect(() => {
-    if (!carregarRascunho) {
+    if (!idRascunhoInicial) {
       return;
     }
 
+    const rascunhoIdInicial = idRascunhoInicial;
     let ativo = true;
 
     async function carregarDadosRascunho() {
       try {
-        const rascunho = await buscarRascunhoNoServidor();
+        const rascunho = await buscarRascunhoNoServidor(rascunhoIdInicial);
         if (!ativo) {
           return;
         }
@@ -924,7 +930,7 @@ export function FormularioNegociacao({
     return () => {
       ativo = false;
     };
-  }, [carregarRascunho]);
+  }, [idRascunhoInicial]);
 
   useEffect(() => {
     dadosRascunhoRef.current = dadosRascunho;
@@ -1263,8 +1269,8 @@ export function FormularioNegociacao({
       limparFormularioParaNovaCotacao();
       try {
         await filaSalvamentoRascunhoRef.current;
-        if (removerRascunhoSalvo) {
-          await removerRascunhoDoServidor();
+        if (removerRascunhoSalvo && rascunhoId) {
+         await removerRascunhoDoServidor(rascunhoId);
         }
         setRascunhoId(null);
         setRascunhoAtualizadoEm(null);
@@ -1299,6 +1305,7 @@ export function FormularioNegociacao({
       const rascunho = await enfileirarSalvamentoRascunho(
         filaSalvamentoRascunhoRef,
         dadosSalvos,
+        rascunhoId,
       );
       setAssinaturaRascunhoSalva(assinaturaSalva);
       setRascunhoId(rascunho.id);
@@ -1344,7 +1351,7 @@ export function FormularioNegociacao({
     setErro(null);
   }
 
-  if (carregarRascunho && !rascunhoCarregando && !rascunhoEncontrado) {
+  if (idRascunhoInicial && !rascunhoCarregando && !rascunhoEncontrado) {
     return (
       <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-semibold text-zinc-950">
